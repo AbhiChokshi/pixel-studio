@@ -1,8 +1,8 @@
 {
   "name": "devdiorama",
-  "displayName": "DevDiorama — Living 8-Bit Anime Desk",
-  "description": "Living 8-bit anime rooftop coder diorama tucked into Source Control & sidebar. Reacts to your real typing speed, errors, bug-fixes, debugging, git status, and time of day with witty dev quotes — 0 deps, 100% offline.",
-  "version": "0.1.0",
+  "displayName": "DevDiorama — Pixel Studio",
+  "description": "Animated 8-bit anime rooftop studio inside your IDE sidebar & Source Control. Time-synced pixel art, real IDE telemetry, Pomodoro timer, mini-game, micro-quests, and smart non-repeating dev quotes — 0 deps, 100% offline.",
+  "version": "0.2.0",
   "publisher": "AbhiChokshi",
   "license": "MIT",
   "repository": {
@@ -13,14 +13,15 @@
     "vscode": "^1.85.0"
   },
   "categories": ["Visualization", "Other"],
-  "keywords": ["pixel-art", "anime", "sidebar", "source-control", "mood", "quotes", "gamification", "cursor", "antigravity"],
+  "keywords": ["pixel-art", "anime", "sidebar", "source-control", "pomodoro", "quotes", "gamification", "cursor", "antigravity"],
   "activationEvents": [
     "onView:devdiorama.scmView",
     "onView:devdiorama.sidebarView",
     "onCommand:devdiorama.open",
     "onCommand:devdiorama.cycleTheme",
     "onCommand:devdiorama.nextQuote",
-    "onCommand:devdiorama.toggleMotion"
+    "onCommand:devdiorama.toggleMotion",
+    "onCommand:devdiorama.toggleFocus"
   ],
   "main": "./extension.js",
   "contributes": {
@@ -39,41 +40,42 @@
           "type": "webview",
           "id": "devdiorama.scmView",
           "name": "DevDiorama",
-          "contextualTitle": "DevDiorama Desk"
+          "contextualTitle": "DevDiorama"
         }
       ],
       "devdiorama": [
         {
           "type": "webview",
           "id": "devdiorama.sidebarView",
-          "name": "Living 8-Bit Desk"
+          "name": "Pixel Studio"
         }
       ]
     },
     "commands": [
-      { "command": "devdiorama.open", "title": "DevDiorama: Focus Sidebar Desk" },
-      { "command": "devdiorama.cycleTheme", "title": "DevDiorama: Cycle Sky & Room Theme" },
-      { "command": "devdiorama.nextQuote", "title": "DevDiorama: Next Witty Quote" },
-      { "command": "devdiorama.toggleMotion", "title": "DevDiorama: Pause / Resume Animation" }
+      { "command": "devdiorama.open", "title": "DevDiorama: Open Pixel Studio" },
+      { "command": "devdiorama.cycleTheme", "title": "DevDiorama: Cycle Studio Palette" },
+      { "command": "devdiorama.nextQuote", "title": "DevDiorama: Next Dev Quote" },
+      { "command": "devdiorama.toggleMotion", "title": "DevDiorama: Pause / Resume Animation" },
+      { "command": "devdiorama.toggleFocus", "title": "DevDiorama: Start / Stop 25m Focus Sprint" }
     ],
     "configuration": {
       "title": "DevDiorama",
       "properties": {
         "devdiorama.theme": {
           "type": "string",
-          "enum": ["tokyo-midnight", "sunset-lofi", "sakura-dawn", "gameboy-retro"],
+          "enum": ["tokyo-midnight", "sunset-lofi", "sakura-dawn", "matcha-cafe", "gameboy-retro"],
           "default": "tokyo-midnight",
-          "description": "Color palette for the 8-bit anime rooftop desk."
+          "description": "Color palette for the pixel studio."
         },
         "devdiorama.reducedMotion": {
           "type": "boolean",
           "default": false,
-          "description": "Pause ambient particles and rapid animations for distraction-free focus."
+          "description": "Freeze ambient particles and animations for distraction-free focus."
         },
         "devdiorama.showQuotes": {
           "type": "boolean",
           "default": true,
-          "description": "Show context-aware witty dev quotes below the diorama."
+          "description": "Show mood-aware non-repeating dev quotes."
         }
       }
     }

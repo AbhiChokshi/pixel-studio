@@ -12,13 +12,17 @@ const {
   pickTimeBucket,
   determineMood,
   applyDiagnosticsTransition,
-  pickQuote,
+  pickUniqueQuote,
+  buildQuests,
   capPostIts,
+  formatClock,
 } = require('../src/state.js');
 
-test('levelFromXp increases smoothly and stays bounded', () => {
-  assert.equal(levelFromXp(0).level, 1);
-  assert.equal(levelFromXp(0).progress, 0);
+test('levelFromXp computes rank, xpToNext, and bounded progress', () => {
+  const l1 = levelFromXp(0);
+  assert.equal(l1.level, 1);
+  assert.equal(l1.rank, 'Pixel Apprentice');
+  assert.equal(l1.xpToNext, 40);
   assert.equal(levelFromXp(40).level, 2);
   assert.equal(levelFromXp(160).level, 3);
   const mid = levelFromXp(100);
@@ -26,14 +30,14 @@ test('levelFromXp increases smoothly and stays bounded', () => {
   assert.ok(mid.progress > 0 && mid.progress < 1);
 });
 
-test('nextTheme cycles through all 4 palettes', () => {
+test('nextTheme cycles through all 5 palettes', () => {
   let curr = THEMES[0];
   const seen = new Set([curr]);
   for (let i = 0; i < THEMES.length; i++) {
     curr = nextTheme(curr);
     seen.add(curr);
   }
-  assert.equal(seen.size, 4);
+  assert.equal(seen.size, 5);
   assert.equal(curr, THEMES[0]);
 });
 
@@ -42,15 +46,16 @@ test('computeWpm prunes old keystrokes and caps spikes', () => {
   const stamps = [1000, 2000, ...Array(20).fill(28000)];
   const { wpm, pruned } = computeWpm(stamps, now, 15000);
   assert.equal(pruned.length, 20);
-  assert.equal(wpm, 16); // (20/5) * (60000/15000) = 16
+  assert.equal(wpm, 16);
   assert.equal(computeWpm(Array(1000).fill(now), now, 15000).wpm, 250);
 });
 
-test('determineMood prioritizes celebration, fire, debug, errors, flow, night', () => {
+test('determineMood prioritizes celebration, fire, debug, errors, focus, flow, night', () => {
   assert.equal(determineMood({ celebrating: true, errors: 9 }), 'bugSlayed');
   assert.equal(determineMood({ errors: 6, debugging: true }), 'fire');
-  assert.equal(determineMood({ debugging: true, wpm: 80 }), 'debug');
-  assert.equal(determineMood({ errors: 2, wpm: 80 }), 'errors');
+  assert.equal(determineMood({ debugging: true, focusActive: true }), 'debug');
+  assert.equal(determineMood({ errors: 2, focusActive: true }), 'errors');
+  assert.equal(determineMood({ focusActive: true, wpm: 80 }), 'focus');
   assert.equal(determineMood({ justSaved: true, wpm: 80 }), 'saved');
   assert.equal(determineMood({ wpm: 60 }), 'flow');
   assert.equal(determineMood({ wpm: 25 }), 'typing');
@@ -66,15 +71,27 @@ test('applyDiagnosticsTransition triggers BUG SLAYED celebration only on error -
   assert.deepEqual(applyDiagnosticsTransition(1, 3), { celebrate: false, xpGain: 0 });
 });
 
-test('time buckets, quotes, and post-it cap behave predictably', () => {
+test('pickUniqueQuote never repeats recent quotes until pool exhausted', () => {
+  let recent = [];
+  const drawn = new Set();
+  for (let i = 0; i < QUOTES.idle.length; i++) {
+    const res = pickUniqueQuote(QUOTES, 'idle', recent, () => 0);
+    assert.ok(!drawn.has(res.quote), `Repeated quote too early: ${res.quote}`);
+    drawn.add(res.quote);
+    recent = res.recent;
+  }
+  assert.equal(drawn.size, QUOTES.idle.length);
+});
+
+test('buildQuests, formatClock, time buckets, and post-it cap behave predictably', () => {
+  const quests = buildQuests({ saves: 5, slayed: 0, peakWpm: 50, focusDone: 1, miniBugs: 2 });
+  assert.equal(quests.filter((q) => q.done).length, 3);
+  assert.equal(formatClock(125), '02:05');
+  assert.equal(formatClock(-5), '00:00');
   assert.equal(pickTimeBucket(6), 'dawn');
   assert.equal(pickTimeBucket(12), 'day');
   assert.equal(pickTimeBucket(18), 'sunset');
   assert.equal(pickTimeBucket(23), 'night');
   assert.equal(capPostIts(-2), 0);
   assert.equal(capPostIts(15), 6);
-  for (const mood of Object.keys(QUOTES)) {
-    const q = pickQuote(QUOTES, mood, 0);
-    assert.ok(typeof q === 'string' && q.length > 0);
-  }
 });

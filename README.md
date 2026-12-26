@@ -1,60 +1,39 @@
 <div align="center">
 
-# 🌆 DevDiorama
+# 🌆 DevDiorama — Pixel Studio
 
-**Turn that empty dead space in your Source Control & IDE sidebar into a living 8-bit anime rooftop desk that reacts to the *exact* work you're doing.**
+**Turn empty IDE sidebar space into a living 200×125 anime rooftop studio that reacts to your real work — with Pomodoro sprints, micro-quests, a bug-zap mini-game, live feed, and 60+ non-repeating dev quotes.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-00F5D4.svg)](LICENSE)
 [![Deps](https://img.shields.io/badge/deps-0-brightgreen.svg)](package.json)
-[![Offline](https://img.shields.io/badge/offline-100%25-38BDF8.svg)](#why-its-different)
+[![Offline](https://img.shields.io/badge/offline-100%25-38BDF8.svg)](#two-modes)
 [![Compatible](https://img.shields.io/badge/IDEs-VS%20Code%20%7C%20Antigravity%20%7C%20Cursor%20%7C%20Windsurf%20%7C%20Kiro-A78BFA.svg)](#install)
-
-*Live 8-bit pixel art · Reacts to WPM, errors, bug-fixes, debug sessions, Git dirty files & clock time · Witty context-aware quotes · 4 retro palettes · ~15 KB `.vsix`*
 
 </div>
 
 ---
 
-## Why it's different
+## Two modes
 
-Unlike static quote widgets or roaming pets, **DevDiorama** sits **right inside your Source Control sidebar** (filling the blank dark gap below `Publish Branch`) — and can also live in its own Activity Bar icon or be dragged anywhere in VS Code, Antigravity, Cursor, Windsurf, Kiro, or VSCodium.
+- **Compact mode (inside Source Control):** Tucks neatly beneath your repo changes — live diorama + XP bar + WPM/error/dirty readout + quote.
+- **Full Pixel Studio (Activity Bar icon):** Uses the full sidebar height with your **Rank & KPI card** (active multi-root repo/branch!), **Quick Action Bar** (`Focus 25m`, `Bugs` mini-game, `Refill`, `Pet`, `Theme`, `Still`), **Studio Dispatch** (mood-tagged non-repeating quotes), **5 Session Quests**, and a **Live Activity Feed**.
 
-**0 dependencies · 0 external images · 0 AI calls · 0 telemetry · 100% offline.**
+## What's new in `0.2.0`
 
-## Live reactions (driven by real IDE events)
+- Renamed from *"Living 8-Bit Desk"* to **Pixel Studio**.
+- **Time-based animation (`dt`)** — smooth single-arc high-five wave and consistent motion on 60Hz, 120Hz, and 144Hz monitors (no frantic jumping!).
+- **Richer `200×125` anime studio art:** dual monitors (vertical + curved wide), RGB mechanical keyboard, fairy string lights, real-time wall clock, bookshelf + rubber duck, Tokyo Tower beacon, shooting stars, layered anime hair with glossy highlight, eye catchlights, blush, calico cat **Mochi**, corkboard, and a bonsai that grows with your level.
+- **5 palettes** (click the desk lamp or `◐`): `tokyo-midnight`, `sunset-lofi`, `sakura-dawn`, `matcha-cafe`, `gameboy-retro`.
+- **Non-repeating quote engine** across 60+ sharp, non-cringy dev lines (rolling history prevents repeats).
+- **25m Focus Sprint** timer + **20s Catch-the-Bugs** canvas mini-game + **multi-root active-editor Git tracking**.
 
-| What you do in the IDE | What happens on your 8-bit desk |
-| :--- | :--- |
-| Idle / reading code | Calm rooftop, blinking coder, steaming coffee, sleeping cat |
-| Type fast (15+ / 55+ WPM) | Scrolls code faster, keyboard sparks, anime speed-lines (`OVERDRIVE!`) |
-| Errors appear (`1–5`) | Stormy rain outside, anime sweat drop, red monitor glow, startled cat |
-| Errors spike (`6+`) | Lightning sky + tiny pixel flames on the monitor |
-| Fix last error (`red → 0`) | **BUG SLAYED!** Confetti burst, victory arms pose, `+XP` toast |
-| Start debugging | Amber radar sweep + detective visor |
-| Save file (`Ctrl+S`) | Checkpoint toast + `+5 XP` |
-| Uncommitted Git files | Pixel post-it notes pile up (`0–6`); clean repo blooms a tiny bonsai! |
-| Late-night session (1–5 AM) | Midnight crescent moon + soft stretch/water nudge after 45m |
-| Click the scene | **Coder** = high-five & quote · **Cat** = hearts & purr · **Mug** = coffee refill · **Lamp** = cycle 4 themes! |
-
-## 4 retro themes (click the lamp or `◐` button)
-
-- `tokyo-midnight` — Neon cyan/magenta skyline & starry night
-- `sunset-lofi` — Warm amber/violet vaporwave dusk
-- `sakura-dawn` — Drifting cherry-blossom petals
-- `gameboy-retro` — Classic crisp 4-shade green
-
-## Install (VS Code, Antigravity, Cursor, Windsurf, Kiro, VSCodium)
-
-Build the offline `.vsix`:
+## Install
 
 ```bash
-npm run package    # outputs devdiorama-0.1.0.vsix (~15 KB)
+npm run package    # builds devdiorama-0.2.0.vsix (~20 KB, 0 deps)
 ```
 
-- **GUI (all clones):** Extensions → `...` → **Install from VSIX…** → pick `devdiorama-0.1.0.vsix`.
-- **CLI:** `code --install-extension devdiorama-0.1.0.vsix` (or `cursor --install-extension ...`).
-
-Open **Source Control** (it appears automatically right under your repo changes!) or click the **DevDiorama** pixel monitor icon in the Activity Bar. Click `⏸` anytime to freeze motion for pure focus.
+Extensions → `...` → **Install from VSIX…** → `devdiorama-0.2.0.vsix` (works in Antigravity IDE, VS Code, Cursor, Windsurf, Kiro, and VSCodium).
 
 ## License
 
