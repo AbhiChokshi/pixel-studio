@@ -1,8 +1,8 @@
 {
   "name": "devdiorama",
   "displayName": "DevDiorama — Pixel Studio",
-  "description": "Animated 8-bit anime rooftop studio inside your IDE sidebar & Source Control. Time-synced pixel art, real IDE telemetry, Pomodoro timer, mini-game, micro-quests, and smart non-repeating dev quotes — 0 deps, 100% offline.",
-  "version": "0.2.0",
+  "description": "Animated 200x125 anime rooftop studio for VS Code, Antigravity, Cursor, Windsurf & Kiro. Multi-repo Git radar, commit fireworks, 7-day heatmap, Focus sprint, offline WebAudio rain/lo-fi synth, 3 avatars, achievements, daily goal, bug-zap mini-game & 80+ non-repeating quotes — 0 deps, 100% offline.",
+  "version": "0.3.0",
   "publisher": "AbhiChokshi",
   "license": "MIT",
   "repository": {
@@ -13,12 +13,14 @@
     "vscode": "^1.85.0"
   },
   "categories": ["Visualization", "Other"],
-  "keywords": ["pixel-art", "anime", "sidebar", "source-control", "pomodoro", "quotes", "gamification", "cursor", "antigravity"],
+  "keywords": ["pixel-art", "anime", "sidebar", "source-control", "pomodoro", "lofi", "heatmap", "achievements", "quotes", "cursor", "antigravity"],
   "activationEvents": [
     "onView:devdiorama.scmView",
     "onView:devdiorama.sidebarView",
     "onCommand:devdiorama.open",
+    "onCommand:devdiorama.openTab",
     "onCommand:devdiorama.cycleTheme",
+    "onCommand:devdiorama.cycleAvatar",
     "onCommand:devdiorama.nextQuote",
     "onCommand:devdiorama.toggleMotion",
     "onCommand:devdiorama.toggleFocus"
@@ -29,7 +31,7 @@
       "activitybar": [
         {
           "id": "devdiorama",
-          "title": "DevDiorama",
+          "title": "Pixel Studio",
           "icon": "media/icon.svg"
         }
       ]
@@ -39,8 +41,8 @@
         {
           "type": "webview",
           "id": "devdiorama.scmView",
-          "name": "DevDiorama",
-          "contextualTitle": "DevDiorama"
+          "name": "Pixel Studio",
+          "contextualTitle": "Pixel Studio"
         }
       ],
       "devdiorama": [
@@ -52,8 +54,10 @@
       ]
     },
     "commands": [
-      { "command": "devdiorama.open", "title": "DevDiorama: Open Pixel Studio" },
+      { "command": "devdiorama.open", "title": "DevDiorama: Open Pixel Studio Sidebar" },
+      { "command": "devdiorama.openTab", "title": "DevDiorama: Open Pixel Studio in Full Tab" },
       { "command": "devdiorama.cycleTheme", "title": "DevDiorama: Cycle Studio Palette" },
+      { "command": "devdiorama.cycleAvatar", "title": "DevDiorama: Switch Pixel Avatar" },
       { "command": "devdiorama.nextQuote", "title": "DevDiorama: Next Dev Quote" },
       { "command": "devdiorama.toggleMotion", "title": "DevDiorama: Pause / Resume Animation" },
       { "command": "devdiorama.toggleFocus", "title": "DevDiorama: Start / Stop 25m Focus Sprint" }
@@ -65,7 +69,13 @@
           "type": "string",
           "enum": ["tokyo-midnight", "sunset-lofi", "sakura-dawn", "matcha-cafe", "gameboy-retro"],
           "default": "tokyo-midnight",
-          "description": "Color palette for the pixel studio."
+          "description": "Color palette for Pixel Studio."
+        },
+        "devdiorama.avatar": {
+          "type": "string",
+          "enum": ["coder", "neko", "ninja"],
+          "default": "coder",
+          "description": "Studio character avatar."
         },
         "devdiorama.reducedMotion": {
           "type": "boolean",
@@ -76,6 +86,24 @@
           "type": "boolean",
           "default": true,
           "description": "Show mood-aware non-repeating dev quotes."
+        },
+        "devdiorama.showStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show compact Pixel Studio level/streak chip in the status bar."
+        },
+        "devdiorama.eyeCareMinutes": {
+          "type": "number",
+          "default": 20,
+          "minimum": 0,
+          "maximum": 120,
+          "description": "Minutes between gentle 20-20-20 eye-break reminders (0 disables)."
+        },
+        "devdiorama.customQuotes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Your own quotes or inside jokes mixed into Studio Dispatch."
         }
       }
     }
