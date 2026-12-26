@@ -1,0 +1,85 @@
+{
+  "name": "devdiorama",
+  "displayName": "DevDiorama — Living 8-Bit Anime Desk",
+  "description": "Living 8-bit anime rooftop coder diorama tucked into Source Control & sidebar. Reacts to your real typing speed, errors, bug-fixes, debugging, git status, and time of day with witty dev quotes — 0 deps, 100% offline.",
+  "version": "0.1.0",
+  "publisher": "AbhiChokshi",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AbhiChokshi/devdiorama.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Visualization", "Other"],
+  "keywords": ["pixel-art", "anime", "sidebar", "source-control", "mood", "quotes", "gamification", "cursor", "antigravity"],
+  "activationEvents": [
+    "onView:devdiorama.scmView",
+    "onView:devdiorama.sidebarView",
+    "onCommand:devdiorama.open",
+    "onCommand:devdiorama.cycleTheme",
+    "onCommand:devdiorama.nextQuote",
+    "onCommand:devdiorama.toggleMotion"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "devdiorama",
+          "title": "DevDiorama",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "scm": [
+        {
+          "type": "webview",
+          "id": "devdiorama.scmView",
+          "name": "DevDiorama",
+          "contextualTitle": "DevDiorama Desk"
+        }
+      ],
+      "devdiorama": [
+        {
+          "type": "webview",
+          "id": "devdiorama.sidebarView",
+          "name": "Living 8-Bit Desk"
+        }
+      ]
+    },
+    "commands": [
+      { "command": "devdiorama.open", "title": "DevDiorama: Focus Sidebar Desk" },
+      { "command": "devdiorama.cycleTheme", "title": "DevDiorama: Cycle Sky & Room Theme" },
+      { "command": "devdiorama.nextQuote", "title": "DevDiorama: Next Witty Quote" },
+      { "command": "devdiorama.toggleMotion", "title": "DevDiorama: Pause / Resume Animation" }
+    ],
+    "configuration": {
+      "title": "DevDiorama",
+      "properties": {
+        "devdiorama.theme": {
+          "type": "string",
+          "enum": ["tokyo-midnight", "sunset-lofi", "sakura-dawn", "gameboy-retro"],
+          "default": "tokyo-midnight",
+          "description": "Color palette for the 8-bit anime rooftop desk."
+        },
+        "devdiorama.reducedMotion": {
+          "type": "boolean",
+          "default": false,
+          "description": "Pause ambient particles and rapid animations for distraction-free focus."
+        },
+        "devdiorama.showQuotes": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show context-aware witty dev quotes below the diorama."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "package": "npx --yes @vscode/vsce package --no-dependencies"
+  }
+}
