@@ -180,7 +180,7 @@ class DevDioramaController {
     this.sessionCommits = 0;
 
     this.rotateQuote('idle', true);
-    this.logEvent('Pixel Studio v0.9.1 ready', 0);
+    this.logEvent('Pixel Studio v0.9.2 ready', 0);
     this.updateStatusBar();
   }
 
@@ -696,7 +696,15 @@ class DevDioramaController {
     if (this.mouseProc) return;
     if (process.platform === 'linux' && process.env.DISPLAY) {
       const py = [
-        'import ctypes, re, subprocess, sys, time',
+        'import ctypes, os, re, subprocess, sys, time',
+        '# On Wayland, XQueryPointer only sees XWayland windows and sends stale coords for native Wayland IDEs.',
+        'if os.environ.get("XDG_SESSION_TYPE") == "wayland":',
+        '  try:',
+        '    tree = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True, stderr=subprocess.DEVNULL)',
+        '    if not re.search(r"antigravity|visual studio code|cursor|windsurf|kiro|codium", tree, re.I):',
+        '      sys.exit(0)',
+        '  except Exception:',
+        '    sys.exit(0)',
         'x11 = ctypes.cdll.LoadLibrary("libX11.so.6")',
         'x11.XOpenDisplay.restype = ctypes.c_void_p',
         'x11.XDefaultRootWindow.argtypes = [ctypes.c_void_p]',
@@ -1217,6 +1225,22 @@ function activate(context) {
     }),
     vscode.window.onDidChangeWindowState(() => ctrl.syncGlobalMouseTracker()),
     vscode.window.onDidChangeTextEditorSelection((e) => ctrl.onCursorSelection(e)),
+    vscode.window.onDidChangeTextEditorVisibleRanges((e) => {
+      if (!e || !e.textEditor || !e.visibleRanges || !e.visibleRanges[0] || ctrl.views.size === 0) return;
+      const vr = e.visibleRanges[0];
+      const total = Math.max(1, e.textEditor.document.lineCount || 1);
+      const midLine = (vr.start.line + vr.end.line) / 2;
+      const pos = vscode.workspace.getConfiguration('devdiorama').get('position', 'explorer');
+      const nx = pos === 'explorer' || pos === 'scm' || pos === 'activitybar' ? 0.65 : 0.5;
+      const ny = Math.max(0, Math.min(1, midLine / total));
+      ctrl.broadcast({ type: 'cursorMove', nx, ny });
+    }),
+    vscode.window.onDidChangeActiveTextEditor((e) => {
+      if (e && e.selection) ctrl.onCursorSelection({ textEditor: e, selections: [e.selection] });
+    }),
+    vscode.window.onDidChangeActiveTerminal(() => {
+      if (ctrl.views.size > 0) ctrl.broadcast({ type: 'cursorMove', nx: 0.55, ny: 0.96 });
+    }),
     vscode.workspace.onDidChangeTextDocument((e) => {
       if (e.document.uri.scheme === 'file' && !shouldIgnoreSave(e.document.fileName, ctrl.ignoreSettingsSaveUntil, Date.now())) {
         ctrl.onTextChanged(e);

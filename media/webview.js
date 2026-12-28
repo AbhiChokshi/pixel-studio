@@ -1350,18 +1350,24 @@
     return null;
   }
 
+  // Track pointer across the ENTIRE Pixel Studio webview (canvas, Wardrobe, HUD, quotes, quests).
+  window.addEventListener('pointermove', (ev) => {
+    const rect = canvas.getBoundingClientRect();
+    const eyeScreenX = rect.left + (178 / W) * rect.width;
+    const eyeScreenY = rect.top + (96 / H) * rect.height;
+    gazeTarget = {
+      x: Math.max(-1, Math.min(1, (ev.clientX - eyeScreenX) / Math.max(80, rect.width * 0.45))),
+      y: Math.max(-1, Math.min(1, (ev.clientY - eyeScreenY) / Math.max(80, rect.height * 0.75))),
+    };
+    lastPointerMs = Date.now();
+    lastLookMs = lastPointerMs;
+  });
+
   canvas.addEventListener('pointermove', (ev) => {
     const { x, y } = canvasCoords(ev);
     const hit = hitTest(x, y);
     canvas.style.cursor = game.active || hit ? 'pointer' : 'default';
     canvas.title = game.active ? 'Click bugs to zap!' : (hit ? hit.tip : '');
-    // Update mouse eye gaze (relative to character head center around 174, 86)
-    gazeTarget = {
-      x: Math.max(-1, Math.min(1, (x - 174) / 90)),
-      y: Math.max(-1, Math.min(1, (y - 86) / 60)),
-    };
-    lastPointerMs = Date.now();
-    lastLookMs = lastPointerMs;
   });
 
   canvas.addEventListener('click', (ev) => {
@@ -1414,7 +1420,7 @@
     vscode.postMessage({ type: 'setDeskStyle', ...patch });
   }
 
-  canvas.addEventListener('pointerleave', () => { lastPointerMs = 0; });
+  document.addEventListener('pointerleave', () => { lastPointerMs = 0; });
 
   if (charSearch) {
     charSearch.addEventListener('input', (ev) => {
