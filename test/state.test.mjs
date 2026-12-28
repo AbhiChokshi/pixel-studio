@@ -11,6 +11,8 @@ const {
   AVATARS,
   CHARACTER_PRESETS,
   DESK_FONTS,
+  DESK_STYLES,
+  DESK_SIZES,
   DESK_COLORS,
   DEFAULT_CHARACTER,
   levelFromXp,
@@ -20,6 +22,8 @@ const {
   sanitizeCharacter,
   sanitizeHexColor,
   sanitizeDeskFont,
+  sanitizeDeskStyle,
+  sanitizeDeskSize,
   normalizeCursor,
   classifyContainerMode,
   computeWpm,
@@ -183,12 +187,25 @@ test('decoupled weather, character presets, cursor normalization, and container 
   assert.deepEqual(custom, { preset: 'custom', hairStyle: 'bob', hairColor: '#EC4899', skinTone: '#C68642', outfit: 'jacket', accessory: 'glasses' });
   assert.equal(sanitizeCharacter({ preset: 'custom', hairColor: 'javascript:alert(1)' }).hairColor, DEFAULT_CHARACTER.hairColor);
 
-  // Desk plaque sanitization
+  // Every handcrafted sprite has dynamic eyeball tracking metadata inside bounds
+  for (const s of SPRITE_LIST) {
+    assert.ok(s.eyes && Array.isArray(s.eyes.boxes) && s.eyes.boxes.length >= 1, `${s.id} missing eyes spec`);
+    for (const b of s.eyes.boxes) {
+      assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= s.w && b.y + b.h <= s.h, `${s.id} eye box out of bounds`);
+    }
+  }
+  assert.equal(SPRITE_LIST.find((s) => s.id === 'modi')?.name, 'PM Modi Ji');
+
+  // Desk nameplate sanitization
   assert.equal(sanitizeHexColor('#fde047'), '#fde047');
   assert.equal(sanitizeHexColor('javascript:alert(1)'), '#00F5D4');
   assert.equal(sanitizeDeskFont('serif'), 'serif');
   assert.equal(sanitizeDeskFont('comic-xss'), 'pixel');
-  assert.ok(DESK_FONTS.length === 5 && DESK_COLORS.length >= 6);
+  assert.equal(sanitizeDeskStyle('brass'), 'brass');
+  assert.equal(sanitizeDeskStyle('evil'), 'clean');
+  assert.equal(sanitizeDeskSize('full'), 'full');
+  assert.equal(sanitizeDeskSize('huge'), 'wide');
+  assert.ok(DESK_FONTS.length === 5 && DESK_STYLES.length === 5 && DESK_SIZES.length === 4 && DESK_COLORS.length >= 6);
 
   // 1,000+ unique cycling quotes wrapping cleanly back to #1
   assert.ok(QUOTE_DECK.length >= 1000, `Expected 1000+ unique quotes, got ${QUOTE_DECK.length}`);

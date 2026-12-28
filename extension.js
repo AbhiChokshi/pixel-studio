@@ -10,6 +10,8 @@ const {
   THEMES,
   WEATHERS,
   DESK_FONTS,
+  DESK_STYLES,
+  DESK_SIZES,
   DESK_COLORS,
   HAIR_STYLES,
   HAIR_COLORS,
@@ -23,6 +25,8 @@ const {
   sanitizeCharacter,
   sanitizeHexColor,
   sanitizeDeskFont,
+  sanitizeDeskStyle,
+  sanitizeDeskSize,
   normalizeCursor,
   computeWpm,
   pickTimeBucket,
@@ -145,9 +149,11 @@ class DevDioramaController {
     this.lampOn = gs.get('devdiorama.lampOn', true);
     this.character = sanitizeCharacter(gs.get('devdiorama.character', DEFAULT_CHARACTER));
     this.quoteCursor = Number(gs.get('devdiorama.quoteCursor', 0)) || 0;
-    this.deskText = String(gs.get('devdiorama.deskText', '') || '').trim().slice(0, 24);
+    this.deskText = String(gs.get('devdiorama.deskText', '') || '').trim().slice(0, 32);
     this.deskTextColor = sanitizeHexColor(gs.get('devdiorama.deskTextColor', '#00F5D4'));
     this.deskTextFont = sanitizeDeskFont(gs.get('devdiorama.deskTextFont', 'pixel'));
+    this.deskTextStyle = sanitizeDeskStyle(gs.get('devdiorama.deskTextStyle', 'clean'));
+    this.deskTextSize = sanitizeDeskSize(gs.get('devdiorama.deskTextSize', 'wide'));
 
     this.xp = gs.get('devdiorama.xp', 0);
     this.coffees = gs.get('devdiorama.coffees', 1);
@@ -171,7 +177,7 @@ class DevDioramaController {
     this.sessionCommits = 0;
 
     this.rotateQuote('idle', true);
-    this.logEvent('Pixel Studio v0.8.0 ready', 0);
+    this.logEvent('Pixel Studio v0.9.0 ready', 0);
     this.updateStatusBar();
   }
 
@@ -244,6 +250,8 @@ class DevDioramaController {
     const weatherOpts = WEATHERS.map((w) => `<button type="button" class="w-pill" data-weather="${w}">${w}</button>`).join('');
     const deskColorOpts = DESK_COLORS.map((c) => `<button type="button" class="w-swatch" data-desk-color="${c}" style="background:${c}" title="${c}" aria-label="Desk text color ${c}"></button>`).join('');
     const deskFontOpts = DESK_FONTS.map((f) => `<button type="button" class="w-pill" data-desk-font="${f}">${f}</button>`).join('');
+    const deskStyleOpts = DESK_STYLES.map((s) => `<button type="button" class="w-pill" data-desk-style="${s}">${s}</button>`).join('');
+    const deskSizeOpts = DESK_SIZES.map((s) => `<button type="button" class="w-pill" data-desk-size="${s}">${s === 'sm' ? 'Small' : s === 'md' ? 'Med' : s === 'wide' ? 'Wide' : 'Full'}</button>`).join('');
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -484,15 +492,14 @@ class DevDioramaController {
         </div>
       </div>
 
-      <!-- Inline Non-Blocking Wardrobe & Desk Plaque Drawer (canvas stays live!) -->
-      <div class="wardrobe-drawer" id="wardrobeDrawer" role="region" aria-label="Wardrobe and Desk Plaque">
+      <div class="wardrobe-drawer" id="wardrobeDrawer" role="region" aria-label="Wardrobe">
         <div class="wardrobe-head">
-          <span>WARDROBE &amp; DESK</span>
+          <span>WARDROBE</span>
           <button class="flat-btn" id="btnCloseWardrobe" type="button">Done</button>
         </div>
         <div class="w-group">
-          <div class="w-label">Characters (36 Handcrafted + Custom)</div>
-          <input class="goal-input" id="charSearch" type="search" placeholder="Search Cap, Pikachu, Doraemon, Hulk, Modi..." />
+          <div class="w-label">Characters</div>
+          <input class="goal-input" id="charSearch" type="search" placeholder="Search character..." />
           <div class="w-row" id="charCats"></div>
           <div class="w-row" id="charGrid" style="max-height:140px;overflow-y:auto;"></div>
         </div>
@@ -505,21 +512,27 @@ class DevDioramaController {
         </div>
         <div class="w-divider"></div>
         <div class="w-group">
-          <div class="w-label">Desk Front Plaque (Live Text)</div>
+          <div class="w-label">Desk Nameplate</div>
           <div style="display:flex;gap:4px;">
-            <input class="goal-input" id="deskTextInput" type="text" maxlength="24" placeholder="Your name or tagline on desk..." />
+            <input class="goal-input" id="deskTextInput" type="text" maxlength="32" placeholder="Name or text..." />
             <button class="flat-btn" id="btnClearDesk" type="button">Clear</button>
           </div>
-          <div class="w-row">${deskColorOpts}<input type="color" id="deskColorPicker" class="w-color-input" title="Pick custom color" aria-label="Custom desk plaque color" /></div>
+          <div class="w-label" style="margin-top:2px;">Style</div>
+          <div class="w-row">${deskStyleOpts}</div>
+          <div class="w-label" style="margin-top:2px;">Size</div>
+          <div class="w-row">${deskSizeOpts}</div>
+          <div class="w-label" style="margin-top:2px;">Font</div>
           <div class="w-row">${deskFontOpts}</div>
+          <div class="w-label" style="margin-top:2px;">Color</div>
+          <div class="w-row">${deskColorOpts}<input type="color" id="deskColorPicker" class="w-color-input" title="Custom color" aria-label="Custom desk color" /></div>
         </div>
         <div class="w-divider"></div>
         <div class="w-group">
-          <div class="w-label">Room Theme (never changes character)</div>
+          <div class="w-label">Room Theme</div>
           <div class="w-row">${themeOpts}</div>
         </div>
         <div class="w-group">
-          <div class="w-label">Window Weather</div>
+          <div class="w-label">Weather</div>
           <div class="w-row">${weatherOpts}</div>
         </div>
       </div>
@@ -680,7 +693,7 @@ class DevDioramaController {
     if (this.mouseProc) return;
     if (process.platform === 'linux' && process.env.DISPLAY) {
       const py = [
-        'import ctypes, sys, time',
+        'import ctypes, re, subprocess, sys, time',
         'x11 = ctypes.cdll.LoadLibrary("libX11.so.6")',
         'x11.XOpenDisplay.restype = ctypes.c_void_p',
         'x11.XDefaultRootWindow.argtypes = [ctypes.c_void_p]',
@@ -690,19 +703,32 @@ class DevDioramaController {
         'dpy = x11.XOpenDisplay(None)',
         'if not dpy: sys.exit(0)',
         'root = x11.XDefaultRootWindow(dpy)',
-        'w = max(1, x11.XDisplayWidth(dpy, 0))',
-        'h = max(1, x11.XDisplayHeight(dpy, 0))',
+        'rw = max(1, x11.XDisplayWidth(dpy, 0))',
+        'rh = max(1, x11.XDisplayHeight(dpy, 0))',
+        'mons = []',
+        'try:',
+        '  out = subprocess.check_output(["xrandr", "--listmonitors"], text=True, stderr=subprocess.DEVNULL)',
+        '  for mw, mh, mx, my in re.findall(r"(\\d+)/\\d+x(\\d+)/\\d+\\+(\\d+)\\+(\\d+)", out):',
+        '    mons.append((int(mx), int(my), max(1, int(mw)), max(1, int(mh))))',
+        'except Exception:',
+        '  pass',
         'rr, cr = ctypes.c_ulong(), ctypes.c_ulong()',
         'rx, ry, wx, wy = ctypes.c_int(), ctypes.c_int(), ctypes.c_int(), ctypes.c_int()',
         'mask = ctypes.c_uint()',
         'last = None',
         'while True:',
         '  if x11.XQueryPointer(ctypes.c_void_p(dpy), ctypes.c_ulong(root), ctypes.byref(rr), ctypes.byref(cr), ctypes.byref(rx), ctypes.byref(ry), ctypes.byref(wx), ctypes.byref(wy), ctypes.byref(mask)):',
-        '    cur = (round(rx.value / w, 3), round(ry.value / h, 3))',
+        '    px, py_ = rx.value, ry.value',
+        '    bx, by, bw, bh = 0, 0, rw, rh',
+        '    for mx, my, mw, mh in mons:',
+        '      if mx <= px < mx + mw and my <= py_ < my + mh:',
+        '        bx, by, bw, bh = mx, my, mw, mh',
+        '        break',
+        '    cur = (round(max(0.0, min(1.0, (px - bx) / bw)), 3), round(max(0.0, min(1.0, (py_ - by) / bh)), 3))',
         '    if cur != last:',
         '      last = cur',
         '      sys.stdout.write(f"{cur[0]},{cur[1]}\\n"); sys.stdout.flush()',
-        '  time.sleep(0.06)',
+        '  time.sleep(0.04)',
       ].join('\n');
       try {
         const proc = spawn('python3', ['-c', py], { stdio: ['ignore', 'pipe', 'ignore'] });
@@ -794,7 +820,7 @@ class DevDioramaController {
 
   setDeskStyle(raw = {}) {
     if (typeof raw.text === 'string') {
-      this.deskText = raw.text.trim().slice(0, 24);
+      this.deskText = raw.text.trim().slice(0, 32);
       this.context.globalState.update('devdiorama.deskText', this.deskText);
     }
     if (typeof raw.color === 'string') {
@@ -805,7 +831,15 @@ class DevDioramaController {
       this.deskTextFont = sanitizeDeskFont(raw.font);
       this.context.globalState.update('devdiorama.deskTextFont', this.deskTextFont);
     }
-    this.pushState(raw.toast ? 'Desk plaque saved' : '');
+    if (typeof raw.style === 'string') {
+      this.deskTextStyle = sanitizeDeskStyle(raw.style);
+      this.context.globalState.update('devdiorama.deskTextStyle', this.deskTextStyle);
+    }
+    if (typeof raw.size === 'string') {
+      this.deskTextSize = sanitizeDeskSize(raw.size);
+      this.context.globalState.update('devdiorama.deskTextSize', this.deskTextSize);
+    }
+    this.pushState(raw.toast ? 'Desk nameplate saved' : '');
   }
 
   cycleTheme() {
@@ -921,6 +955,7 @@ class DevDioramaController {
       this.pushState(`Scored ${score}`);
     } else if (msg.type === 'ready') {
       this.broadcast({ type: 'catalog', sprites: SPRITE_LIST, categories: SPRITE_CATEGORIES });
+      this.syncGlobalMouseTracker();
       this.pushState();
     }
   }
@@ -1094,6 +1129,8 @@ class DevDioramaController {
       deskText: this.deskText,
       deskTextColor: this.deskTextColor,
       deskTextFont: this.deskTextFont,
+      deskTextStyle: this.deskTextStyle,
+      deskTextSize: this.deskTextSize,
       quests,
       achievements,
       feed: this.activity,

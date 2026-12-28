@@ -6,6 +6,8 @@ const WEATHERS = ['starry', 'rain', 'snow', 'sunny', 'sunset'];
 const AVATARS = ['coder', 'neko', 'ninja'];
 const CHARACTER_PRESETS = [...SPRITE_LIST.map((s) => s.id), 'custom'];
 const DESK_FONTS = ['pixel', 'sans', 'serif', 'bold', 'italic'];
+const DESK_STYLES = ['clean', 'neon', 'wood', 'brass', 'glass'];
+const DESK_SIZES = ['sm', 'md', 'wide', 'full'];
 const DESK_COLORS = ['#00F5D4', '#FDE047', '#FF4D94', '#FFFFFF', '#38BDF8', '#F97316', '#A78BFA', '#4ADE80', '#F43F5E'];
 
 function sanitizeHexColor(val, fallback = '#00F5D4') {
@@ -14,6 +16,14 @@ function sanitizeHexColor(val, fallback = '#00F5D4') {
 
 function sanitizeDeskFont(val) {
   return DESK_FONTS.includes(val) ? val : 'pixel';
+}
+
+function sanitizeDeskStyle(val) {
+  return DESK_STYLES.includes(val) ? val : 'clean';
+}
+
+function sanitizeDeskSize(val) {
+  return DESK_SIZES.includes(val) ? val : 'wide';
 }
 const HAIR_STYLES = ['spiky', 'bob', 'hood', 'curl', 'buzz'];
 const HAIR_COLORS = ['#38BDF8', '#1E293B', '#92400E', '#F59E0B', '#EC4899', '#EF4444', '#A855F7', '#F8FAFC'];
@@ -329,6 +339,8 @@ module.exports = {
   CHARACTER_PRESETS,
   SPRITE_CATEGORIES,
   DESK_FONTS,
+  DESK_STYLES,
+  DESK_SIZES,
   DESK_COLORS,
   HAIR_STYLES,
   HAIR_COLORS,
@@ -347,6 +359,8 @@ module.exports = {
   sanitizeCharacter,
   sanitizeHexColor,
   sanitizeDeskFont,
+  sanitizeDeskStyle,
+  sanitizeDeskSize,
   normalizeCursor,
   classifyContainerMode,
   computeWpm,

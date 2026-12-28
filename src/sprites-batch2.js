@@ -330,7 +330,7 @@ function makeBatch2() {
   ]);
 
   // 22. PM MODI — crisp dark-rimmed glasses (pops cleanly!), swept white hair, snowy white beard, white kurta + saffron Nehru jacket!
-  add('modi', 'PM Modi', 'desi', {
+  add('modi', 'PM Modi Ji', 'desi', {
     K: '#1C1917', H: '#F8FAFC', h: '#CBD5E1', S: '#D99B66', s: '#B87B49',
     W: '#FFFFFF', w: '#E2E8F0', O: '#F97316', o: '#EA580C', G: '#475569', R: '#DC2626',
   }, [
@@ -433,6 +433,24 @@ function makeBatch2() {
     '....KKKKKKKKKKKKKKKKKKKK....',
     '............................',
   ]);
+
+  const BATCH2_EYES = {
+    naruto: { boxes: [{ x: 9, y: 8, w: 3, h: 2 }, { x: 16, y: 8, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0284C7', lid: '#FFD7BA', pw: 2, ph: 3, glint: true },
+    sasuke: { boxes: [{ x: 9, y: 7, w: 3, h: 2 }, { x: 16, y: 7, w: 3, h: 2, pupil: '#DC2626', core: '#050811' }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#F5E1D0', pw: 3, ph: 3 },
+    kakashi: { boxes: [{ x: 8, y: 7, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#FFD7BA', pw: 2, ph: 3, glint: true },
+    gojo: { kind: 'slit', boxes: [{ x: 7, y: 8, w: 3, h: 1 }, { x: 17, y: 8, w: 3, h: 1 }], sclera: '#0284C7', pupil: '#E0F2FE', lid: '#0F172A', pw: 3, ph: 2 },
+    luffy: { boxes: [{ x: 10, y: 9, w: 3, h: 2 }, { x: 15, y: 9, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#FFD7BA', pw: 2, ph: 3, glint: true },
+    zoro: { boxes: [{ x: 16, y: 6, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#FFD7BA', pw: 2, ph: 3, glint: true },
+    goku: { boxes: [{ x: 9, y: 7, w: 3, h: 2 }, { x: 16, y: 7, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#FFD7BA', pw: 2, ph: 3, glint: true },
+    'goku-ssj': { boxes: [{ x: 10, y: 7, w: 3, h: 2 }, { x: 15, y: 7, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#06B6D4', lid: '#FFD7BA', pw: 2, ph: 3, glint: true },
+    saitama: { boxes: [{ x: 9, y: 7, w: 3, h: 2 }, { x: 16, y: 7, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#FFD7BA', pw: 2, ph: 2 },
+    modi: { boxes: [{ x: 9, y: 5, w: 3, h: 2 }, { x: 14, y: 5, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#F1C27D', pw: 2, ph: 3 },
+    motabhai: { boxes: [{ x: 10, y: 5, w: 3, h: 2 }, { x: 17, y: 5, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#F1C27D', pw: 2, ph: 3 },
+    baburao: { boxes: [{ x: 8, y: 6, w: 4, h: 2 }, { x: 16, y: 6, w: 4, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#D2A679', pw: 3, ph: 3 },
+  };
+  for (const [id, eyes] of Object.entries(BATCH2_EYES)) {
+    if (sprites[id]) sprites[id].eyes = eyes;
+  }
 
   return sprites;
 }

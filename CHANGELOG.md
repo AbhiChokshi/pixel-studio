@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+- **Live Eyeball Tracking & Blinking on All 36 Sprites:** Added exact sub-pixel moving pupils (`sclera` + `pupil` + Sharingan cores + visor glows + catchlights) and periodic blinking to every single handcrafted sprite — not just `Custom Mix`. Also keeps characters awake and tracking whenever the cursor moves.
+- **Per-Monitor Global Mouse Tracking (Linux X11/XWayland):** Fixed dual-monitor coordinate compression by normalizing cursor position against whichever monitor the pointer is inside (via `xrandr --listmonitors`) at 25Hz, plus recalibrated Explorer sidebar gaze origin.
+- **Desk Nameplate Redesign (5 Styles × 4 Sizes):** Replaced the boxed "number plate" with 5 real-world styles (`Clean`, `Neon`, `Wood`, `Brass`, `Glass`) and 4 coverage sizes (`Small`, `Med`, `Wide`, `Full` edge-to-edge desk fascia), up to 32 characters.
+- **Cleaner UI Copy:** Removed bracketed explanatory labels across Wardrobe and renamed `PM Modi` to `PM Modi Ji`.
+
 ## 0.8.0
 - **36 Visually Verified Handcrafted Pixel-Art Sprites (`src/sprites*.js`):** Replaced generic procedural box characters with handcrafted ASCII pixel-matrix sprites inspected in batches against contact sheets (`Captain America`, `Pikachu`, `Doraemon`, `Big Hulk`, `Iron Man`, `Groot`, `Thor`, `Spider-Man`, `Superman`, `Batman`, `Deadpool`, `Wolverine`, `Tanjiro`, `Itachi`, `Naruto`, `Sasuke`, `Kakashi`, `Gojo`, `Luffy`, `Zoro`, `Goku`, `Goku SSJ`, `Saitama`, `PM Modi`, `Mota Bhai`, `Baburao`, `Darth Vader`, `Yoda`, `Mario`, `Sonic`, `Shrek`, `Harry Potter`, `Tux`, `Duck`, `Neko`, `Default Dev`) + `Custom` Wardrobe mix-and-match.
 - **Non-Blocking Inline Wardrobe Drawer:** Replaced the full-screen modal overlay with an inline collapsible drawer directly beneath the sticky pixel canvas (or beside it in Terminal/wide mode) so the character updates live with zero obstruction.

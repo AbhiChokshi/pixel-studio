@@ -437,6 +437,24 @@ function makeBatch1() {
     '............................',
   ], { blinkColor: '#050811' });
 
+  const BATCH1_EYES = {
+    cap: { boxes: [{ x: 8, y: 8, w: 3, h: 2 }, { x: 13, y: 8, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#FFD7BA', pw: 2, ph: 3, glint: true },
+    pikachu: { boxes: [{ x: 7, y: 9, w: 2, h: 2 }, { x: 18, y: 9, w: 2, h: 2 }], sclera: '#0F172A', pupil: '#FFFFFF', lid: '#FACC15', pw: 2, ph: 2 },
+    doraemon: { boxes: [{ x: 9, y: 6, w: 3, h: 3 }, { x: 16, y: 6, w: 3, h: 3 }], sclera: '#FFFFFF', pupil: '#0B1220', lid: '#FFFFFF', pw: 3, ph: 4, glint: true },
+    hulk: { boxes: [{ x: 13, y: 6, w: 3, h: 2 }, { x: 20, y: 6, w: 3, h: 2 }], sclera: '#F8FAFC', pupil: '#052E16', lid: '#22C55E', pw: 3, ph: 3 },
+    ironman: { kind: 'slit', boxes: [{ x: 10, y: 7, w: 3, h: 1 }, { x: 15, y: 7, w: 3, h: 1 }], sclera: '#0284C7', pupil: '#E0F2FE', lid: '#1C0A0A', pw: 2, ph: 2 },
+    groot: { boxes: [{ x: 8, y: 8, w: 3, h: 3 }, { x: 17, y: 8, w: 3, h: 3 }], sclera: '#1C1008', pupil: '#FFFFFF', lid: '#8B5A2B', pw: 2, ph: 2 },
+    thor: { boxes: [{ x: 10, y: 6, w: 3, h: 2 }, { x: 15, y: 6, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0284C7', lid: '#FFD7BA', pw: 2, ph: 3, glint: true },
+    spiderman: { kind: 'lens', boxes: [{ x: 8, y: 7, w: 3, h: 2 }, { x: 16, y: 7, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#94A3B8', lid: '#DC2626', pw: 2, ph: 2 },
+    superman: { boxes: [{ x: 10, y: 6, w: 3, h: 2 }, { x: 15, y: 6, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#FFD7BA', pw: 2, ph: 3, glint: true },
+    batman: { kind: 'slit', boxes: [{ x: 7, y: 8, w: 3, h: 1 }, { x: 18, y: 8, w: 3, h: 1 }], sclera: '#64748B', pupil: '#FFFFFF', lid: '#1E293B', pw: 3, ph: 2 },
+    tanjiro: { boxes: [{ x: 7, y: 7, w: 3, h: 2 }, { x: 16, y: 7, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#991B1B', lid: '#FFD7BA', pw: 3, ph: 3, glint: true },
+    itachi: { boxes: [{ x: 9, y: 7, w: 3, h: 2 }, { x: 16, y: 7, w: 3, h: 2 }], sclera: '#F8FAFC', pupil: '#DC2626', core: '#050811', lid: '#F5E1D0', pw: 3, ph: 3 },
+  };
+  for (const [id, eyes] of Object.entries(BATCH1_EYES)) {
+    if (sprites[id]) sprites[id].eyes = eyes;
+  }
+
   return sprites;
 }
 

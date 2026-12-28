@@ -435,6 +435,24 @@ function makeBatch3() {
     '............................',
   ]);
 
+  const BATCH3_EYES = {
+    default: { boxes: [{ x: 9, y: 7, w: 3, h: 2 }, { x: 16, y: 7, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#FFD7BA', pw: 2, ph: 3, glint: true },
+    deadpool: { kind: 'lens', boxes: [{ x: 8, y: 6, w: 3, h: 2 }, { x: 17, y: 6, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#94A3B8', lid: '#DC2626', pw: 2, ph: 2 },
+    wolverine: { kind: 'slit', boxes: [{ x: 10, y: 6, w: 2, h: 1 }, { x: 16, y: 6, w: 2, h: 1 }], sclera: '#CBD5E1', pupil: '#FFFFFF', lid: '#0F172A', pw: 2, ph: 2 },
+    vader: { kind: 'slit', boxes: [{ x: 9, y: 7, w: 3, h: 1 }, { x: 16, y: 7, w: 3, h: 1 }], sclera: '#334155', pupil: '#CBD5E1', lid: '#0F172A', pw: 2, ph: 2 },
+    yoda: { boxes: [{ x: 10, y: 8, w: 3, h: 2 }, { x: 15, y: 8, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#052E16', lid: '#4ADE80', pw: 2, ph: 3 },
+    mario: { boxes: [{ x: 10, y: 7, w: 3, h: 2 }, { x: 15, y: 7, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#FFD7BA', pw: 2, ph: 3, glint: true },
+    sonic: { boxes: [{ x: 10, y: 7, w: 2, h: 2 }, { x: 14, y: 7, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#16A34A', lid: '#FFD7BA', pw: 2, ph: 3, glint: true },
+    shrek: { boxes: [{ x: 10, y: 6, w: 3, h: 2 }, { x: 15, y: 6, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#3F6212', lid: '#84CC16', pw: 2, ph: 3 },
+    potter: { boxes: [{ x: 8, y: 6, w: 4, h: 2 }, { x: 16, y: 6, w: 4, h: 2 }], sclera: '#FFFFFF', pupil: '#16A34A', lid: '#FFD7BA', pw: 3, ph: 3, glint: true },
+    tux: { boxes: [{ x: 9, y: 5, w: 3, h: 2 }, { x: 16, y: 5, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#0F172A', pw: 3, ph: 3, glint: true },
+    duck: { boxes: [{ x: 10, y: 6, w: 2, h: 2 }, { x: 17, y: 6, w: 2, h: 2 }], sclera: '#FFFFFF', pupil: '#0F172A', lid: '#FACC15', pw: 2, ph: 3, glint: true },
+    neko: { boxes: [{ x: 10, y: 6, w: 3, h: 2 }, { x: 15, y: 6, w: 3, h: 2 }], sclera: '#FFFFFF', pupil: '#BE185D', lid: '#FFE4E6', pw: 3, ph: 3, glint: true },
+  };
+  for (const [id, eyes] of Object.entries(BATCH3_EYES)) {
+    if (sprites[id]) sprites[id].eyes = eyes;
+  }
+
   return sprites;
 }
 

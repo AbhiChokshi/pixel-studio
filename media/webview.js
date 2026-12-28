@@ -162,6 +162,8 @@
     deskText: '',
     deskTextColor: '#00F5D4',
     deskTextFont: 'pixel',
+    deskTextStyle: 'clean',
+    deskTextSize: 'wide',
     quests: [],
     achievements: [],
     feed: [],
@@ -185,6 +187,7 @@
   let gazeTarget = { x: 0, y: 0 };
   let gazeCurr = { x: 0, y: 0 };
   let lastPointerMs = 0;
+  let lastLookMs = 0;
 
   // Particle pools
   const stars = Array.from({ length: 42 }, (_, i) => ({
@@ -425,6 +428,8 @@
     wardrobeDrawer.querySelectorAll('[data-acc]').forEach((b) => b.classList.toggle('active', b.dataset.acc === ch.accessory));
     wardrobeDrawer.querySelectorAll('[data-desk-color]').forEach((b) => b.classList.toggle('active', b.dataset.deskColor.toLowerCase() === (state.deskTextColor || '#00F5D4').toLowerCase()));
     wardrobeDrawer.querySelectorAll('[data-desk-font]').forEach((b) => b.classList.toggle('active', b.dataset.deskFont === (state.deskTextFont || 'pixel')));
+    wardrobeDrawer.querySelectorAll('[data-desk-style]').forEach((b) => b.classList.toggle('active', b.dataset.deskStyle === (state.deskTextStyle || 'clean')));
+    wardrobeDrawer.querySelectorAll('[data-desk-size]').forEach((b) => b.classList.toggle('active', b.dataset.deskSize === (state.deskTextSize || 'wide')));
     wardrobeDrawer.querySelectorAll('[data-room-theme]').forEach((b) => b.classList.toggle('active', b.dataset.roomTheme === state.roomTheme));
     wardrobeDrawer.querySelectorAll('[data-weather]').forEach((b) => b.classList.toggle('active', b.dataset.weather === state.weather));
     if (customFields) customFields.classList.toggle('hidden', ch.preset !== 'custom');
@@ -621,43 +626,87 @@
   }
 
   function drawDeskAndProps(p, t) {
+    const deskText = String(state.deskText || '').trim();
+    const deskSize = state.deskTextSize || 'wide';
+    const deskStyle = state.deskTextStyle || 'clean';
+    const wideFascia = Boolean(deskText) && (deskSize === 'wide' || deskSize === 'full');
+
     // Desk body & top
     px(24, 134, 272, 10, p.deskTop);
     px(30, 144, 260, 56, p.desk);
-    // Subtle desk drawer trim
-    px(42, 154, 70, 32, p.wallDark);
-    px(208, 154, 70, 32, p.wallDark);
-    px(74, 166, 6, 3, p.sill);
-    px(240, 166, 6, 3, p.sill);
+    // Hide dark drawer boxes behind wide/full signage so text looks native on a real desk!
+    if (wideFascia) {
+      px(30, 146, 260, 1, 'rgba(255,255,255,0.06)');
+      px(30, 195, 260, 5, 'rgba(0,0,0,0.22)');
+      px(36, 150, 1, 44, 'rgba(0,0,0,0.16)');
+      px(283, 150, 1, 44, 'rgba(0,0,0,0.16)');
+    } else {
+      px(42, 154, 70, 32, p.wallDark);
+      px(208, 154, 70, 32, p.wallDark);
+      px(74, 166, 6, 3, p.sill);
+      px(240, 166, 6, 3, p.sill);
+    }
 
-    // Custom Engraved Desk Front-Panel Plaque (between the drawers)
-    const deskText = String(state.deskText || '').trim();
+    // Custom Desk Front Nameplate / Signage (5 real-world styles × 4 coverage sizes)
     if (deskText) {
       const color = /^#[0-9A-Fa-f]{6}$/.test(state.deskTextColor || '') ? state.deskTextColor : '#00F5D4';
       const fontKey = state.deskTextFont || 'pixel';
-      const pxX = 114, pxY = 154, pxW = 92, pxH = 32;
-      px(pxX, pxY, pxW, pxH, '#0B1020');
+      const sizeMap = {
+        sm: { x: 122, y: 156, w: 76, h: 28, maxSz: 12 },
+        md: { x: 96, y: 152, w: 128, h: 36, maxSz: 16 },
+        wide: { x: 60, y: 149, w: 200, h: 42, maxSz: 22 },
+        full: { x: 34, y: 146, w: 252, h: 48, maxSz: 28 },
+      };
+      const box = sizeMap[deskSize] || sizeMap.wide;
+      const { x: pxX, y: pxY, w: pxW, h: pxH, maxSz } = box;
+
       ctx.save();
-      ctx.strokeStyle = color;
-      ctx.globalAlpha = 0.6;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(pxX + 0.5, pxY + 0.5, pxW - 1, pxH - 1);
-      ctx.globalAlpha = 1;
-      px(pxX + 2, pxY + 2, 2, 2, color);
-      px(pxX + pxW - 4, pxY + 2, 2, 2, color);
-      px(pxX + 2, pxY + pxH - 4, 2, 2, color);
-      px(pxX + pxW - 4, pxY + pxH - 4, 2, 2, color);
+      let textFill = color;
+      if (deskStyle === 'wood') {
+        // Carved walnut plank with warm top bevel, recessed bottom shadow & tiny brass pins
+        px(pxX, pxY, pxW, pxH, '#4A2B1D');
+        px(pxX, pxY, pxW, 2, '#7C4A32');
+        px(pxX, pxY + pxH - 2, pxW, 2, '#2B170F');
+        px(pxX, pxY + 6, pxW, 1, 'rgba(0,0,0,0.16)');
+        px(pxX, pxY + pxH - 8, pxW, 1, 'rgba(255,255,255,0.06)');
+        px(pxX + 4, pxY + pxH / 2 - 1, 2, 2, '#F59E0B');
+        px(pxX + pxW - 6, pxY + pxH / 2 - 1, 2, 2, '#F59E0B');
+      } else if (deskStyle === 'brass') {
+        // Executive brushed-gold beveled metal bar with dark engraved letters
+        const grad = ctx.createLinearGradient(pxX, pxY, pxX, pxY + pxH);
+        grad.addColorStop(0, '#FEF08A');
+        grad.addColorStop(0.25, '#F59E0B');
+        grad.addColorStop(0.75, '#B45309');
+        grad.addColorStop(1, '#F59E0B');
+        ctx.fillStyle = grad;
+        ctx.fillRect(pxX, pxY, pxW, pxH);
+        px(pxX, pxY, pxW, 1, '#FEF9C3');
+        px(pxX, pxY + pxH - 1, pxW, 1, '#78350F');
+        px(pxX + 4, pxY + pxH / 2 - 1, 2, 2, '#78350F');
+        px(pxX + pxW - 6, pxY + pxH / 2 - 1, 2, 2, '#78350F');
+        textFill = '#1C1008';
+      } else if (deskStyle === 'glass') {
+        // Frosted dark translucent acrylic bar with single crisp top specular highlight
+        ctx.fillStyle = 'rgba(10, 15, 28, 0.52)';
+        ctx.fillRect(pxX, pxY, pxW, pxH);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.fillRect(pxX, pxY, pxW, 1);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.fillRect(pxX, pxY + pxH - 1, pxW, 1);
+      }
+      // Note: 'clean' and 'neon' intentionally have NO box / NO number-plate border!
 
       const fontMap = {
         pixel: (sz) => `700 ${sz}px ui-monospace, "Cascadia Code", monospace`,
-        sans: (sz) => `600 ${sz}px system-ui, -apple-system, sans-serif`,
-        serif: (sz) => `600 ${sz}px Georgia, "Times New Roman", serif`,
+        sans: (sz) => `700 ${sz}px system-ui, -apple-system, sans-serif`,
+        serif: (sz) => `700 ${sz}px Georgia, "Times New Roman", serif`,
         bold: (sz) => `900 ${sz}px system-ui, Impact, sans-serif`,
-        italic: (sz) => `italic 600 ${sz}px Georgia, serif`,
+        italic: (sz) => `italic 700 ${sz}px Georgia, serif`,
       };
       const mkFont = fontMap[fontKey] || fontMap.pixel;
+      const padX = deskStyle === 'wood' || deskStyle === 'brass' ? 16 : 8;
       let lines = [deskText];
-      if (deskText.length > 12 && deskText.includes(' ')) {
+      if (deskText.length > 16 && deskText.includes(' ')) {
         const mid = Math.floor(deskText.length / 2);
         let best = deskText.indexOf(' ');
         for (let i = 0; i < deskText.length; i++) {
@@ -665,22 +714,37 @@
         }
         if (best > 0) lines = [deskText.slice(0, best), deskText.slice(best + 1)];
       }
-      let sz = lines.length === 2 ? 10 : 12;
+      let sz = lines.length === 2 ? Math.min(maxSz, Math.floor(pxH * 0.44)) : maxSz;
       while (sz > 6) {
         ctx.font = mkFont(sz);
         const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
-        if (widest <= pxW - 10) break;
+        if (widest <= pxW - padX) break;
         sz -= 1;
       }
       ctx.font = mkFont(sz);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = color;
-      if (lines.length === 1) {
-        ctx.fillText(lines[0], pxX + pxW / 2, pxY + pxH / 2 + 0.5, pxW - 8);
+      const drawAt = (dx, dy, fillCol) => {
+        ctx.fillStyle = fillCol;
+        if (lines.length === 1) {
+          ctx.fillText(lines[0], pxX + pxW / 2 + dx, pxY + pxH / 2 + 0.5 + dy, pxW - padX + 2);
+        } else {
+          ctx.fillText(lines[0], pxX + pxW / 2 + dx, pxY + pxH / 2 - sz * 0.56 + dy, pxW - padX + 2);
+          ctx.fillText(lines[1], pxX + pxW / 2 + dx, pxY + pxH / 2 + sz * 0.56 + dy, pxW - padX + 2);
+        }
+      };
+      if (deskStyle === 'neon') {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 10;
+        drawAt(0, 0, color);
+        ctx.shadowBlur = 4;
+        drawAt(0, 0, '#FFFFFF');
+      } else if (deskStyle === 'brass') {
+        drawAt(0, 1, 'rgba(255,248,200,0.45)');
+        drawAt(0, 0, textFill);
       } else {
-        ctx.fillText(lines[0], pxX + pxW / 2, pxY + pxH / 2 - sz * 0.58, pxW - 8);
-        ctx.fillText(lines[1], pxX + pxW / 2, pxY + pxH / 2 + sz * 0.58, pxW - 8);
+        drawAt(0, 1, 'rgba(0,0,0,0.52)');
+        drawAt(0, 0, textFill);
       }
       ctx.restore();
     }
@@ -773,7 +837,34 @@
     ctx.fillRect(0, 0, W, H);
   }
 
-  // ==================== 36 HANDCRAFTED PIXEL-MATRIX SPRITES + CUSTOM ====================
+  // ==================== 36 HANDCRAFTED PIXEL-MATRIX SPRITES + LIVE EYES ====================
+  function drawSpriteEyes(sprite, ox, oy, scale, gazeX, gazeY, isBlinking) {
+    const eyes = sprite.eyes;
+    if (!eyes || !Array.isArray(eyes.boxes)) return;
+    for (const b of eyes.boxes) {
+      const ex = ox + b.x * scale;
+      const ey = oy + b.y * scale;
+      const ew = b.w * scale;
+      const eh = b.h * scale;
+      if (isBlinking) {
+        px(ex, ey, ew, eh, eyes.lid || '#FFD7BA');
+        px(ex, ey + Math.max(0, eh - 2), ew, 2, eyes.lash || '#0B1220');
+        continue;
+      }
+      px(ex, ey, ew, eh, eyes.sclera || '#FFFFFF');
+      const pw = b.pw || eyes.pw || Math.max(2, Math.round(ew * 0.48));
+      const ph = b.ph || eyes.ph || Math.max(2, Math.min(eh, Math.round(eh * 0.78)));
+      const maxDx = Math.max(0, ew - pw);
+      const maxDy = Math.max(0, eh - ph);
+      const px_ = ex + Math.round(((gazeX + 1) / 2) * maxDx);
+      const py_ = ey + Math.round(((gazeY + 1) / 2) * maxDy);
+      px(px_, py_, pw, ph, b.pupil || eyes.pupil || '#0F172A');
+      const core = b.core || eyes.core;
+      if (core) px(px_ + Math.floor((pw - 1) / 2), py_ + Math.floor((ph - 1) / 2), 1, 1, core);
+      if (eyes.glint) px(px_, py_, 1, 1, '#FFFFFF');
+    }
+  }
+
   function drawPixelSprite(sprite, t, nowMs) {
     const typing = state.wpm > 12 && !state.reducedMotion;
     const highFiveAge = (nowMs - highFiveStart) / 1000;
@@ -781,11 +872,21 @@
     const isSipping = sipAge >= 0 && sipAge < 1.2;
     const bob = typing ? Math.round(Math.sin(t * 14) * 1.2) : Math.round(Math.sin(t * 2.1) * 0.8);
 
-    // Smooth subtle lean toward IDE cursor/mouse without distorting a single pixel!
-    gazeCurr.x += (gazeTarget.x - gazeCurr.x) * Math.min(1, lastDt * 12);
-    gazeCurr.y += (gazeTarget.y - gazeCurr.y) * Math.min(1, lastDt * 12);
-    const leanX = Math.round(Math.max(-2, Math.min(2, gazeCurr.x * 2)));
-    const leanY = Math.round(Math.max(-1, Math.min(1, gazeCurr.y * 1)));
+    // Periodic natural blink — stay awake & tracking whenever the mouse/cursor recently moved!
+    if (!state.reducedMotion && nowMs >= nextBlinkAt) {
+      blinkUntil = nowMs + 160;
+      nextBlinkAt = nowMs + 3400 + Math.random() * 3200;
+    }
+    const activeLook = Date.now() - lastLookMs < 4000;
+    const isBlinking = nowMs < blinkUntil || (state.mood === 'sleepy' && !activeLook);
+
+    // Smooth cursor/IDE-wide eyeball tracking + subtle 1px lean
+    gazeCurr.x += (gazeTarget.x - gazeCurr.x) * Math.min(1, lastDt * 16);
+    gazeCurr.y += (gazeTarget.y - gazeCurr.y) * Math.min(1, lastDt * 16);
+    const gxNorm = Math.max(-1, Math.min(1, gazeCurr.x));
+    const gyNorm = Math.max(-1, Math.min(1, gazeCurr.y));
+    const leanX = Math.round(gxNorm * 1.0);
+    const leanY = Math.round(gyNorm * 0.5);
 
     const scale = 2;
     const sw = sprite.w * scale;
@@ -805,7 +906,7 @@
       ctx.restore();
     }
 
-    // Crisp 2x integer pixel-matrix render (100% faithful to contact-sheet verified sprites)
+    // Crisp 2x integer pixel-matrix render
     const pal = sprite.palette || {};
     const rows = sprite.rows || [];
     for (let r = 0; r < rows.length; r++) {
@@ -817,6 +918,9 @@
         ctx.fillRect(ox + c * scale, oy + r * scale, scale, scale);
       }
     }
+
+    // Live eyeball tracking + blink layer for all 36 handcrafted sprites
+    drawSpriteEyes(sprite, ox, oy, scale, gxNorm, gyNorm, isBlinking);
 
     // Subtle overlays for live actions (sip / high-five / active typing)
     if (isSipping) {
@@ -861,7 +965,7 @@
       blinkUntil = nowMs + 160;
       nextBlinkAt = nowMs + 3400 + Math.random() * 3200;
     }
-    const isBlinking = nowMs < blinkUntil || state.mood === 'sleepy';
+    const isBlinking = nowMs < blinkUntil || (state.mood === 'sleepy' && Date.now() - lastLookMs >= 4000);
 
     // Smooth pupil interpolation (mouse/global IDE pointer/editor cursor)
     gazeCurr.x += (gazeTarget.x - gazeCurr.x) * Math.min(1, lastDt * 14);
@@ -1257,6 +1361,7 @@
       y: Math.max(-1, Math.min(1, (y - 86) / 60)),
     };
     lastPointerMs = Date.now();
+    lastLookMs = lastPointerMs;
   });
 
   canvas.addEventListener('click', (ev) => {
@@ -1300,9 +1405,11 @@
     vscode.postMessage({ type: 'setCharacter', character: next });
   }
   function updateDeskStyle(patch) {
-    if (typeof patch.text === 'string') state.deskText = patch.text.slice(0, 24);
+    if (typeof patch.text === 'string') state.deskText = patch.text.slice(0, 32);
     if (typeof patch.color === 'string') state.deskTextColor = patch.color;
     if (typeof patch.font === 'string') state.deskTextFont = patch.font;
+    if (typeof patch.style === 'string') state.deskTextStyle = patch.style;
+    if (typeof patch.size === 'string') state.deskTextSize = patch.size;
     syncWardrobeUI();
     vscode.postMessage({ type: 'setDeskStyle', ...patch });
   }
@@ -1365,6 +1472,12 @@
     wardrobeDrawer.querySelectorAll('[data-desk-font]').forEach((b) =>
       b.addEventListener('click', () => updateDeskStyle({ font: b.dataset.deskFont })),
     );
+    wardrobeDrawer.querySelectorAll('[data-desk-style]').forEach((b) =>
+      b.addEventListener('click', () => updateDeskStyle({ style: b.dataset.deskStyle })),
+    );
+    wardrobeDrawer.querySelectorAll('[data-desk-size]').forEach((b) =>
+      b.addEventListener('click', () => updateDeskStyle({ size: b.dataset.deskSize })),
+    );
     wardrobeDrawer.querySelectorAll('[data-room-theme]').forEach((b) =>
       b.addEventListener('click', () => vscode.postMessage({ type: 'setRoomTheme', theme: b.dataset.roomTheme })),
     );
@@ -1411,22 +1524,32 @@
       categories = Array.isArray(ev.data.categories) ? ev.data.categories : categories;
       renderCharCatalogUI();
     } else if (ev.data.type === 'globalMouse') {
-      // Whole-IDE mouse position (screen-normalized 0..1) drives eyes smoothly when outside canvas!
-      if (Date.now() - lastPointerMs > 300) {
+      // Whole-IDE monitor-normalized mouse position (0..1) drives eyes smoothly outside the panel!
+      if (Date.now() - lastPointerMs > 220) {
         const nx = Number(ev.data.nx);
         const ny = Number(ev.data.ny);
         if (Number.isFinite(nx) && Number.isFinite(ny)) {
           lastGlobalMs = Date.now();
-          gazeTarget = { x: (nx - 0.16) * 2.2, y: (ny - 0.5) * 2 };
+          lastLookMs = lastGlobalMs;
+          const isSidebar = !isTab && document.body.dataset.layout !== 'wide';
+          const ox = isSidebar ? 0.10 : 0.50;
+          const oy = isTab ? 0.35 : isSidebar ? 0.22 : 0.80;
+          gazeTarget = {
+            x: Math.max(-1, Math.min(1, (nx - ox) * 2.4)),
+            y: Math.max(-1, Math.min(1, (ny - oy) * 2.4)),
+          };
         }
       }
     } else if (ev.data.type === 'cursorMove') {
-      // Active editor cursor always takes subtle focus right after typing!
-      if (Date.now() - lastPointerMs > 300) {
+      if (Date.now() - lastPointerMs > 220) {
         const nx = Number(ev.data.nx);
         const ny = Number(ev.data.ny);
         if (Number.isFinite(nx) && Number.isFinite(ny)) {
-          gazeTarget = { x: (nx - 0.25) * 2, y: (ny - 0.5) * 2 };
+          lastLookMs = Date.now();
+          gazeTarget = {
+            x: Math.max(-1, Math.min(1, (nx - 0.18) * 2.2)),
+            y: Math.max(-1, Math.min(1, (ny - 0.45) * 2.0)),
+          };
         }
       }
     } else if (ev.data.type === 'openWardrobe') {
