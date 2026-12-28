@@ -180,7 +180,7 @@ class DevDioramaController {
     this.sessionCommits = 0;
 
     this.rotateQuote('idle', true);
-    this.logEvent('Pixel Studio v0.9.2 ready', 0);
+    this.logEvent('Pixel Studio v0.9.3 ready', 0);
     this.updateStatusBar();
   }
 
@@ -759,20 +759,26 @@ class DevDioramaController {
         proc.on('error', () => { if (this.mouseProc === proc) this.mouseProc = null; });
       } catch {}
     } else if (process.platform === 'win32') {
+      // Multi-monitor aware per-screen bounds (matches dev-darshan's FromPoint tracker).
       const ps = [
         'Add-Type -AssemblyName System.Windows.Forms',
-        '$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds',
+        '$last = ""',
         'while ($true) {',
         '  $p = [System.Windows.Forms.Cursor]::Position',
-        '  $nx = [math]::Round($p.X / [math]::Max(1, $b.Width), 3)',
-        '  $ny = [math]::Round($p.Y / [math]::Max(1, $b.Height), 3)',
-        '  Write-Output "$nx,$ny"',
-        '  Start-Sleep -Milliseconds 60',
+        '  $b = [System.Windows.Forms.Screen]::FromPoint($p).Bounds',
+        '  $nx = [math]::Round([math]::Max(0, [math]::Min(1, ($p.X - $b.X) / [math]::Max(1, $b.Width))), 3)',
+        '  $ny = [math]::Round([math]::Max(0, [math]::Min(1, ($p.Y - $b.Y) / [math]::Max(1, $b.Height))), 3)',
+        '  $line = "$nx,$ny"',
+        '  if ($line -ne $last) { [Console]::WriteLine($line); $last = $line }',
+        '  Start-Sleep -Milliseconds 45',
         '}',
       ].join('\n');
       try {
         const encoded = Buffer.from(ps, 'utf16le').toString('base64');
-        const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded], { stdio: ['ignore', 'pipe', 'ignore'] });
+        const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded], {
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'ignore'],
+        });
         this.mouseProc = proc;
         proc.stdout.on('data', (chunk) => {
           this.mouseBuf += chunk.toString('utf8');

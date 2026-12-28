@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3
+- **Multi-Monitor Windows Tracking Parity:** Upgraded the Windows PowerShell tracker to match `dev-darshan`'s `Screen::FromPoint($p).Bounds` (per-monitor bounds, `windowsHide: true`, change-only writes at 45ms).
+- **Natural Gaze Center-Return:** Eyes now smoothly relax back to center after 3 seconds of no pointer or editor activity instead of staying stuck staring down at the last edited line or terminal.
+
 ## 0.9.2
 - **Whole-Panel Pointer Tracking + Live Wayland Support:** Attached pointer tracking to `window` (not just the canvas) so eyes follow your mouse over the Wardrobe, HUD, quotes, and quests. Added native editor scroll (`onDidChangeTextEditorVisibleRanges`), tab switch (`onDidChangeActiveTextEditor`), and terminal focus (`onDidChangeActiveTerminal`) gaze tracking — works on Wayland, X11, Windows, and macOS.
 - **No More Stale XQueryPointer Fights on Native Wayland:** On Wayland, the Linux X11 helper now checks `xwininfo -root -tree` at startup and exits cleanly when the IDE runs natively on Wayland (keeping full 25Hz `XQueryPointer` active on X11 and XWayland sessions).

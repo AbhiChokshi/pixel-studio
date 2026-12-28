@@ -880,7 +880,11 @@
     const activeLook = Date.now() - lastLookMs < 4000;
     const isBlinking = nowMs < blinkUntil || (state.mood === 'sleepy' && !activeLook);
 
-    // Smooth cursor/IDE-wide eyeball tracking + subtle 1px lean
+    // Smooth cursor/IDE-wide eyeball tracking; relax to natural center after 3s idle
+    if (Date.now() - lastLookMs > 3000) {
+      gazeTarget.x += (0 - gazeTarget.x) * Math.min(1, lastDt * 3);
+      gazeTarget.y += (0 - gazeTarget.y) * Math.min(1, lastDt * 3);
+    }
     gazeCurr.x += (gazeTarget.x - gazeCurr.x) * Math.min(1, lastDt * 16);
     gazeCurr.y += (gazeTarget.y - gazeCurr.y) * Math.min(1, lastDt * 16);
     const gxNorm = Math.max(-1, Math.min(1, gazeCurr.x));
@@ -967,7 +971,11 @@
     }
     const isBlinking = nowMs < blinkUntil || (state.mood === 'sleepy' && Date.now() - lastLookMs >= 4000);
 
-    // Smooth pupil interpolation (mouse/global IDE pointer/editor cursor)
+    // Smooth pupil interpolation; relax to center after 3s idle
+    if (Date.now() - lastLookMs > 3000) {
+      gazeTarget.x += (0 - gazeTarget.x) * Math.min(1, lastDt * 3);
+      gazeTarget.y += (0 - gazeTarget.y) * Math.min(1, lastDt * 3);
+    }
     gazeCurr.x += (gazeTarget.x - gazeCurr.x) * Math.min(1, lastDt * 14);
     gazeCurr.y += (gazeTarget.y - gazeCurr.y) * Math.min(1, lastDt * 14);
     const gx = Math.round(Math.max(-2, Math.min(2, gazeCurr.x * 2.4)));
