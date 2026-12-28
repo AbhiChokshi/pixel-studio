@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.0
+- **Full Extension ID Rename to `pixel-studio`:** Renamed package ID to **`abofficial.pixel-studio`**, view containers (`pixelStudio`, `pixelStudioPanel`), all commands (`pixelStudio.*`), configuration keys (`pixelStudio.*`), `globalState` keys, and controller class (`PixelStudioController`). *(Live GNOME Wayland D-Bus endpoint kept intact so existing setups keep tracking with zero re-login; repo URLs unchanged.)*
+
 ## 0.12.0
 - **Static-Free Audio Engine Rewrite (`media/audio.js`):** Eliminated harsh continuous `2600–3200 Hz` pink-noise hiss & uncrossfaded loop pops causing static in Rain/Lo-Fi/Chillhop. Added seamless cosine-crossfaded peak-normalized noise buffers, a warm master lowpass + dynamics compressor, muted low-passed rain + soft droplets, sparse dust ticks, and smooth electric piano + brushed kit.
 - **Renamed `NCS Pulse (124 BPM)` → `Beats`** for simpler, cleaner naming.

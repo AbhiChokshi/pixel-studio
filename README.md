@@ -4,7 +4,7 @@
 
 **Living `320×200` pixel rooftop workspace for VS Code, Antigravity IDE, Cursor, Windsurf & Kiro — 36 handcrafted characters with live eye tracking, custom desk nameplate, 11 smooth offline music & nature modes (Rain, Lo-Fi, Chillhop, Cafe, Ambient, Fireplace, Piano, Ocean, Forest, Synthwave & Beats), 1,096 unique cycling quotes, multi-repo Git radar, Pomodoro focus sprints, 7-day heatmap, and bug-zap mini-game.**
 
-[![Version](https://img.shields.io/badge/version-0.12.0-00F5D4.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.13.0-00F5D4.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-38BDF8.svg)](LICENSE)
 [![Deps](https://img.shields.io/badge/deps-0-brightgreen.svg)](package.json)
 [![Offline](https://img.shields.io/badge/offline-100%25-A78BFA.svg)](#music-modes)
@@ -14,7 +14,7 @@
 
 ---
 
-## What's Inside (`v0.12.0`)
+## What's Inside (`v0.13.0`)
 
 - **36 Handcrafted Pixel-Art Characters + Live Eyeball Tracking:** Crisp `2×` integer-scaled sprites with real moving pupils, Sharingan cores, visor glows, catchlights, and natural blinking across Heroes, Anime, Desi, Movies, and Memes — including **Captain America, Iron Man, Groot, Big Hulk, Thor, Spider-Man, Superman, Batman, Deadpool, Wolverine, Pikachu, Doraemon, Tanjiro, Itachi, Naruto, Sasuke, Kakashi, Gojo Satoru, Luffy, Zoro, Goku, Super Saiyan, Saitama, PM Modi Ji, Mota Bhai, Babu Rao, Darth Vader, Master Yoda, Mario, Sonic, Shrek, Harry Potter, Tux, Rubber Duck, Neko Dev**, and **Default Dev** — plus a **Custom Mix** paper-doll builder.
 - **Non-Blocking Inline Wardrobe:** Search and switch characters live with the canvas pinned right above (or beside in Terminal/wide mode), with clearly separated category filter tabs and results.
@@ -40,7 +40,7 @@
   - **All OSes fallback:** Whole-panel pointer tracking plus live editor cursor, scrolling, tab switch, and terminal focus tracking with smooth center-return when idle.
 - **4 Auto-Adapting Layouts & Moveable Position:** Adapts cleanly across `Compact`, `Tall` Explorer sidebar, `Wide` Bottom Panel/Terminal, and `Full` Editor Tab. Switch location anytime via `Pixel Studio: Move Position`.
 - **Decoupled Room Theme, Weather & Lighting:** Switch 5 palettes (`Tokyo`, `Sunset`, `Sakura`, `Matcha`, `Gameboy`), 5 animated window weather modes (`Starry`, `Rain`, `Snow`, `Sunny`, `Sunset`), and desk lamp glow independently without ever changing your character.
-- **1,096 Unique Cycling Quotes:** Deterministic cycle `1 → 1,096 → 1` with zero repeats until the deck wraps, plus `devdiorama.customQuotes`.
+- **1,096 Unique Cycling Quotes:** Deterministic cycle `1 → 1,096 → 1` with zero repeats until the deck wraps, plus `pixelStudio.customQuotes`.
 - **Developer Productivity HUD:** Multi-repo Git radar with automatic commit fireworks (`+30 XP`), 7-day XP heatmap & streak, 25m Focus Sprint timer, 20-20-20 eye-care reminders, daily ship goal, 6 session quests, 8 trophies, and a 20s emerald-beetle Bug Zap mini-game.
 
 ## Interactive Props
@@ -57,12 +57,12 @@
 
 ```bash
 npm test          # runs pure logic & sprite integrity tests
-npm run package   # outputs devdiorama-0.12.0.vsix (~148 KB, 0 deps)
+npm run package   # outputs pixel-studio-0.13.0.vsix (~148 KB, 0 deps)
 ```
 
-Extensions → `...` → **Install from VSIX…** → `devdiorama-0.12.0.vsix` (VS Code, Antigravity IDE, Cursor, Windsurf, Kiro, and VSCodium).
+Extensions → `...` → **Install from VSIX…** → `pixel-studio-0.13.0.vsix` (VS Code, Antigravity IDE, Cursor, Windsurf, Kiro, and VSCodium).
 
-*(Note: Package identifier remains `abofficial.devdiorama` to preserve saved XP, streaks, quests, and nameplate preferences across updates.)*
+**Extension ID:** `abofficial.pixel-studio`
 
 ## License
 

@@ -106,13 +106,13 @@ function shortTime(ms) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-class DevDioramaController {
+class PixelStudioController {
   constructor(context) {
     this.context = context;
     this.views = new Map();
     this.statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 95);
-    this.statusBar.command = 'devdiorama.open';
-    this.statusBar.tooltip = 'Open DevDiorama — Pixel Studio';
+    this.statusBar.command = 'pixelStudio.open';
+    this.statusBar.tooltip = 'Open Pixel Studio';
 
     this.keystrokes = [];
     this.prevErrors = 0;
@@ -143,34 +143,34 @@ class DevDioramaController {
 
     // Persistent state (decoupled roomTheme, weather, lampOn, character & desk plaque!)
     const gs = context.globalState;
-    const legacyTheme = vscode.workspace.getConfiguration('devdiorama').get('theme', 'tokyo-midnight');
-    this.roomTheme = gs.get('devdiorama.roomTheme', THEMES.includes(legacyTheme) ? legacyTheme : 'tokyo-midnight');
-    this.weather = gs.get('devdiorama.weather', 'starry');
+    const legacyTheme = vscode.workspace.getConfiguration('pixelStudio').get('theme', 'tokyo-midnight');
+    this.roomTheme = gs.get('pixelStudio.roomTheme', THEMES.includes(legacyTheme) ? legacyTheme : 'tokyo-midnight');
+    this.weather = gs.get('pixelStudio.weather', 'starry');
     if (!WEATHERS.includes(this.weather)) this.weather = 'starry';
-    this.lampOn = gs.get('devdiorama.lampOn', true);
-    this.reducedMotion = gs.get('devdiorama.reducedMotion', vscode.workspace.getConfiguration('devdiorama').get('reducedMotion', false));
+    this.lampOn = gs.get('pixelStudio.lampOn', true);
+    this.reducedMotion = gs.get('pixelStudio.reducedMotion', vscode.workspace.getConfiguration('pixelStudio').get('reducedMotion', false));
     this.ignoreSettingsSaveUntil = 0;
-    this.character = sanitizeCharacter(gs.get('devdiorama.character', DEFAULT_CHARACTER));
-    this.quoteCursor = Number(gs.get('devdiorama.quoteCursor', 0)) || 0;
-    this.deskText = String(gs.get('devdiorama.deskText', '') || '').trim().slice(0, 32);
-    this.deskTextColor = sanitizeHexColor(gs.get('devdiorama.deskTextColor', '#00F5D4'));
-    this.deskTextFont = sanitizeDeskFont(gs.get('devdiorama.deskTextFont', 'pixel'));
-    this.deskTextStyle = sanitizeDeskStyle(gs.get('devdiorama.deskTextStyle', 'clean'));
-    this.deskTextSize = sanitizeDeskSize(gs.get('devdiorama.deskTextSize', 'wide'));
+    this.character = sanitizeCharacter(gs.get('pixelStudio.character', DEFAULT_CHARACTER));
+    this.quoteCursor = Number(gs.get('pixelStudio.quoteCursor', 0)) || 0;
+    this.deskText = String(gs.get('pixelStudio.deskText', '') || '').trim().slice(0, 32);
+    this.deskTextColor = sanitizeHexColor(gs.get('pixelStudio.deskTextColor', '#00F5D4'));
+    this.deskTextFont = sanitizeDeskFont(gs.get('pixelStudio.deskTextFont', 'pixel'));
+    this.deskTextStyle = sanitizeDeskStyle(gs.get('pixelStudio.deskTextStyle', 'clean'));
+    this.deskTextSize = sanitizeDeskSize(gs.get('pixelStudio.deskTextSize', 'wide'));
 
-    this.xp = gs.get('devdiorama.xp', 0);
-    this.coffees = gs.get('devdiorama.coffees', 1);
-    this.pets = gs.get('devdiorama.pets', 0);
-    this.slayed = gs.get('devdiorama.slayed', 0);
-    this.totalSaves = gs.get('devdiorama.saves', 0);
-    this.miniBugs = gs.get('devdiorama.miniBugs', 0);
-    this.focusDone = gs.get('devdiorama.focusDone', 0);
-    this.commits = gs.get('devdiorama.commits', 0);
-    this.nightActions = gs.get('devdiorama.nightActions', 0);
-    this.peakWpmEver = gs.get('devdiorama.peakWpmEver', 0);
-    this.dailyXp = gs.get('devdiorama.dailyXp', {});
-    this.dailyGoalDate = gs.get('devdiorama.dailyGoalDate', '');
-    this.dailyGoal = this.dailyGoalDate === dayKey(Date.now()) ? gs.get('devdiorama.dailyGoal', '') : '';
+    this.xp = gs.get('pixelStudio.xp', 0);
+    this.coffees = gs.get('pixelStudio.coffees', 1);
+    this.pets = gs.get('pixelStudio.pets', 0);
+    this.slayed = gs.get('pixelStudio.slayed', 0);
+    this.totalSaves = gs.get('pixelStudio.saves', 0);
+    this.miniBugs = gs.get('pixelStudio.miniBugs', 0);
+    this.focusDone = gs.get('pixelStudio.focusDone', 0);
+    this.commits = gs.get('pixelStudio.commits', 0);
+    this.nightActions = gs.get('pixelStudio.nightActions', 0);
+    this.peakWpmEver = gs.get('pixelStudio.peakWpmEver', 0);
+    this.dailyXp = gs.get('pixelStudio.dailyXp', {});
+    this.dailyGoalDate = gs.get('pixelStudio.dailyGoalDate', '');
+    this.dailyGoal = this.dailyGoalDate === dayKey(Date.now()) ? gs.get('pixelStudio.dailyGoal', '') : '';
 
     this.sessionSaves = 0;
     this.sessionSlayed = 0;
@@ -180,12 +180,12 @@ class DevDioramaController {
     this.sessionCommits = 0;
 
     this.rotateQuote('idle', true);
-    this.logEvent('Pixel Studio v0.12.0 ready', 0);
+    this.logEvent('Pixel Studio v0.13.0 ready', 0);
     this.updateStatusBar();
   }
 
   getConfig() {
-    const cfg = vscode.workspace.getConfiguration('devdiorama');
+    const cfg = vscode.workspace.getConfiguration('pixelStudio');
     return {
       reducedMotion: this.reducedMotion,
       showQuotes: cfg.get('showQuotes', true),
@@ -209,7 +209,7 @@ class DevDioramaController {
 
   openEditorTab() {
     const panel = vscode.window.createWebviewPanel(
-      'devdiorama.tab',
+      'pixelStudio.tab',
       'Pixel Studio',
       vscode.ViewColumn.Active,
       {
@@ -641,7 +641,7 @@ class DevDioramaController {
     this.quoteIndex = picked.index;
     this.quoteTotal = picked.total;
     this.quoteCursor = picked.nextCursor;
-    this.context.globalState.update('devdiorama.quoteCursor', this.quoteCursor);
+    this.context.globalState.update('pixelStudio.quoteCursor', this.quoteCursor);
     this.lastQuoteAt = now;
   }
 
@@ -650,12 +650,12 @@ class DevDioramaController {
     const now = Date.now();
     this.xp += delta;
     this.dailyXp = recordDailyXp(this.dailyXp, now, delta);
-    this.context.globalState.update('devdiorama.xp', this.xp);
-    this.context.globalState.update('devdiorama.dailyXp', this.dailyXp);
+    this.context.globalState.update('pixelStudio.xp', this.xp);
+    this.context.globalState.update('pixelStudio.dailyXp', this.dailyXp);
     const h = new Date(now).getHours();
     if (h >= 1 && h < 5) {
       this.nightActions++;
-      this.context.globalState.update('devdiorama.nightActions', this.nightActions);
+      this.context.globalState.update('pixelStudio.nightActions', this.nightActions);
     }
     this.updateStatusBar();
   }
@@ -706,7 +706,7 @@ class DevDioramaController {
     const vr = editor.visibleRanges && editor.visibleRanges[0];
     const startLine = vr ? vr.start.line : Math.max(0, pos.line - 20);
     const endLine = vr ? Math.max(startLine + 1, vr.end.line) : startLine + 40;
-    const position = vscode.workspace.getConfiguration('devdiorama').get('position', 'explorer');
+    const position = vscode.workspace.getConfiguration('pixelStudio').get('position', 'explorer');
     const norm = normalizeCursor(pos.line, pos.character, startLine, endLine, 100, position);
     this.pendingCursor = norm;
     const now = Date.now();
@@ -872,7 +872,7 @@ class DevDioramaController {
   setRoomTheme(theme) {
     if (!THEMES.includes(theme)) return;
     this.roomTheme = theme;
-    this.context.globalState.update('devdiorama.roomTheme', theme);
+    this.context.globalState.update('pixelStudio.roomTheme', theme);
     this.logEvent(`Room -> ${theme}`, 0);
     this.pushState(theme);
   }
@@ -880,37 +880,37 @@ class DevDioramaController {
   setWeather(weather) {
     if (!WEATHERS.includes(weather)) return;
     this.weather = weather;
-    this.context.globalState.update('devdiorama.weather', weather);
+    this.context.globalState.update('pixelStudio.weather', weather);
     this.logEvent(`Weather -> ${weather}`, 0);
     this.pushState(`Weather: ${weather}`);
   }
 
   setCharacter(charRaw) {
     this.character = sanitizeCharacter(charRaw);
-    this.context.globalState.update('devdiorama.character', this.character);
+    this.context.globalState.update('pixelStudio.character', this.character);
     this.pushState(`Style: ${this.character.preset}`);
   }
 
   setDeskStyle(raw = {}) {
     if (typeof raw.text === 'string') {
       this.deskText = raw.text.trim().slice(0, 32);
-      this.context.globalState.update('devdiorama.deskText', this.deskText);
+      this.context.globalState.update('pixelStudio.deskText', this.deskText);
     }
     if (typeof raw.color === 'string') {
       this.deskTextColor = sanitizeHexColor(raw.color, this.deskTextColor);
-      this.context.globalState.update('devdiorama.deskTextColor', this.deskTextColor);
+      this.context.globalState.update('pixelStudio.deskTextColor', this.deskTextColor);
     }
     if (typeof raw.font === 'string') {
       this.deskTextFont = sanitizeDeskFont(raw.font);
-      this.context.globalState.update('devdiorama.deskTextFont', this.deskTextFont);
+      this.context.globalState.update('pixelStudio.deskTextFont', this.deskTextFont);
     }
     if (typeof raw.style === 'string') {
       this.deskTextStyle = sanitizeDeskStyle(raw.style);
-      this.context.globalState.update('devdiorama.deskTextStyle', this.deskTextStyle);
+      this.context.globalState.update('pixelStudio.deskTextStyle', this.deskTextStyle);
     }
     if (typeof raw.size === 'string') {
       this.deskTextSize = sanitizeDeskSize(raw.size);
-      this.context.globalState.update('devdiorama.deskTextSize', this.deskTextSize);
+      this.context.globalState.update('pixelStudio.deskTextSize', this.deskTextSize);
     }
     this.pushState(raw.toast ? 'Desk nameplate saved' : '');
   }
@@ -925,7 +925,7 @@ class DevDioramaController {
 
   toggleLamp() {
     this.lampOn = !this.lampOn;
-    this.context.globalState.update('devdiorama.lampOn', this.lampOn);
+    this.context.globalState.update('pixelStudio.lampOn', this.lampOn);
     this.pushState(this.lampOn ? 'Lamp on' : 'Lamp dim');
   }
 
@@ -938,7 +938,7 @@ class DevDioramaController {
 
   toggleMotion() {
     this.reducedMotion = !this.reducedMotion;
-    this.context.globalState.update('devdiorama.reducedMotion', this.reducedMotion);
+    this.context.globalState.update('pixelStudio.reducedMotion', this.reducedMotion);
     this.syncGlobalMouseTracker();
     this.pushState(this.reducedMotion ? 'Motion paused' : 'Motion resumed');
   }
@@ -989,8 +989,8 @@ class DevDioramaController {
       const val = String(msg.value || '').trim().slice(0, 80);
       this.dailyGoal = val;
       this.dailyGoalDate = dayKey(Date.now());
-      this.context.globalState.update('devdiorama.dailyGoal', val);
-      this.context.globalState.update('devdiorama.dailyGoalDate', this.dailyGoalDate);
+      this.context.globalState.update('pixelStudio.dailyGoal', val);
+      this.context.globalState.update('pixelStudio.dailyGoalDate', this.dailyGoalDate);
       if (val) this.logEvent('Updated ship goal', 0);
       this.pushState(val ? 'Goal pinned' : '');
     } else if (msg.type === 'eyeDone') {
@@ -1001,13 +1001,13 @@ class DevDioramaController {
       this.pushState('Eyes refreshed +10 XP');
     } else if (msg.type === 'brewCoffee' || msg.type === 'sipCoffee') {
       this.coffees++;
-      this.context.globalState.update('devdiorama.coffees', this.coffees);
+      this.context.globalState.update('pixelStudio.coffees', this.coffees);
       this.addXp(2);
       this.logEvent(msg.type === 'sipCoffee' ? 'Coffee sip' : 'Brewed coffee', 2);
       this.pushState('+2 XP sip');
     } else if (msg.type === 'petCat') {
       this.pets++;
-      this.context.globalState.update('devdiorama.pets', this.pets);
+      this.context.globalState.update('pixelStudio.pets', this.pets);
       this.addXp(1);
       this.logEvent('Petted Mochi', 1);
       this.pushState('Purr');
@@ -1019,7 +1019,7 @@ class DevDioramaController {
     } else if (msg.type === 'bugHit') {
       this.miniBugs++;
       this.sessionMiniBugs++;
-      this.context.globalState.update('devdiorama.miniBugs', this.miniBugs);
+      this.context.globalState.update('pixelStudio.miniBugs', this.miniBugs);
       this.addXp(3);
       this.pushState('+3 XP zap');
     } else if (msg.type === 'gameDone') {
@@ -1045,7 +1045,7 @@ class DevDioramaController {
     if (wpm > this.sessionPeakWpm) this.sessionPeakWpm = wpm;
     if (wpm > this.peakWpmEver) {
       this.peakWpmEver = wpm;
-      this.context.globalState.update('devdiorama.peakWpmEver', this.peakWpmEver);
+      this.context.globalState.update('pixelStudio.peakWpmEver', this.peakWpmEver);
     }
     this.pushState();
   }
@@ -1058,7 +1058,7 @@ class DevDioramaController {
     this.savedUntil = now + 3500;
     this.totalSaves++;
     this.sessionSaves++;
-    this.context.globalState.update('devdiorama.saves', this.totalSaves);
+    this.context.globalState.update('pixelStudio.saves', this.totalSaves);
     this.addXp(5);
     const name = doc && doc.fileName ? path.basename(doc.fileName) : 'file';
     this.logEvent(`Saved ${name}`, 5);
@@ -1075,7 +1075,7 @@ class DevDioramaController {
       this.celebrateUntil = Date.now() + 5000;
       this.slayed++;
       this.sessionSlayed++;
-      this.context.globalState.update('devdiorama.slayed', this.slayed);
+      this.context.globalState.update('pixelStudio.slayed', this.slayed);
       this.addXp(tr.xpGain);
       this.rotateQuote('bugSlayed', true);
       this.logEvent('BUG SLAYED!', tr.xpGain);
@@ -1099,7 +1099,7 @@ class DevDioramaController {
     if (committedRepo) {
       this.commits++;
       this.sessionCommits++;
-      this.context.globalState.update('devdiorama.commits', this.commits);
+      this.context.globalState.update('pixelStudio.commits', this.commits);
       this.commitUntil = Date.now() + 5500;
       this.addXp(30);
       this.rotateQuote('commit', true);
@@ -1122,7 +1122,7 @@ class DevDioramaController {
       this.focusEndAt = 0;
       this.focusDone++;
       this.sessionFocusDone++;
-      this.context.globalState.update('devdiorama.focusDone', this.focusDone);
+      this.context.globalState.update('pixelStudio.focusDone', this.focusDone);
       this.addXp(40);
       this.logEvent('Focus sprint done', 40);
       toast = 'Sprint done +40 XP';
@@ -1221,7 +1221,7 @@ class DevDioramaController {
 }
 
 function activate(context) {
-  const ctrl = new DevDioramaController(context);
+  const ctrl = new PixelStudioController(context);
   const initialDiag = countDiagnostics();
   ctrl.prevErrors = initialDiag.errors;
   ctrl.errors = initialDiag.errors;
@@ -1229,17 +1229,17 @@ function activate(context) {
 
   context.subscriptions.push(
     ctrl.statusBar,
-    vscode.window.registerWebviewViewProvider('devdiorama.explorerView', ctrl.makeProvider('compact')),
-    vscode.window.registerWebviewViewProvider('devdiorama.scmView', ctrl.makeProvider('compact')),
-    vscode.window.registerWebviewViewProvider('devdiorama.panelView', ctrl.makeProvider('compact')),
-    vscode.window.registerWebviewViewProvider('devdiorama.sidebarView', ctrl.makeProvider('compact')),
-    vscode.commands.registerCommand('devdiorama.open', () => {
-      const pos = vscode.workspace.getConfiguration('devdiorama').get('position', 'explorer');
-      const map = { explorer: 'devdiorama.explorerView.focus', scm: 'devdiorama.scmView.focus', panel: 'devdiorama.panelView.focus', activitybar: 'devdiorama.sidebarView.focus' };
-      return vscode.commands.executeCommand(map[pos] || 'devdiorama.explorerView.focus');
+    vscode.window.registerWebviewViewProvider('pixelStudio.explorerView', ctrl.makeProvider('compact')),
+    vscode.window.registerWebviewViewProvider('pixelStudio.scmView', ctrl.makeProvider('compact')),
+    vscode.window.registerWebviewViewProvider('pixelStudio.panelView', ctrl.makeProvider('compact')),
+    vscode.window.registerWebviewViewProvider('pixelStudio.sidebarView', ctrl.makeProvider('compact')),
+    vscode.commands.registerCommand('pixelStudio.open', () => {
+      const pos = vscode.workspace.getConfiguration('pixelStudio').get('position', 'explorer');
+      const map = { explorer: 'pixelStudio.explorerView.focus', scm: 'pixelStudio.scmView.focus', panel: 'pixelStudio.panelView.focus', activitybar: 'pixelStudio.sidebarView.focus' };
+      return vscode.commands.executeCommand(map[pos] || 'pixelStudio.explorerView.focus');
     }),
-    vscode.commands.registerCommand('devdiorama.movePosition', async () => {
-      const current = vscode.workspace.getConfiguration('devdiorama').get('position', 'explorer');
+    vscode.commands.registerCommand('pixelStudio.movePosition', async () => {
+      const current = vscode.workspace.getConfiguration('pixelStudio').get('position', 'explorer');
       const picked = await vscode.window.showQuickPick([
         { label: 'Explorer Sidebar', description: 'Alongside files & VS Code Pets (default)', id: 'explorer' },
         { label: 'Source Control', description: 'Inside the Git/SCM sidebar', id: 'scm' },
@@ -1253,34 +1253,34 @@ function activate(context) {
         return;
       }
       ctrl.ignoreSettingsSaveUntil = Date.now() + 3000;
-      await vscode.workspace.getConfiguration('devdiorama').update('position', picked.id, vscode.ConfigurationTarget.Global);
-      const map = { explorer: 'devdiorama.explorerView.focus', scm: 'devdiorama.scmView.focus', panel: 'devdiorama.panelView.focus', activitybar: 'devdiorama.sidebarView.focus' };
+      await vscode.workspace.getConfiguration('pixelStudio').update('position', picked.id, vscode.ConfigurationTarget.Global);
+      const map = { explorer: 'pixelStudio.explorerView.focus', scm: 'pixelStudio.scmView.focus', panel: 'pixelStudio.panelView.focus', activitybar: 'pixelStudio.sidebarView.focus' };
       setTimeout(() => vscode.commands.executeCommand(map[picked.id]), 150);
     }),
-    vscode.commands.registerCommand('devdiorama.openTab', () => ctrl.openEditorTab()),
-    vscode.commands.registerCommand('devdiorama.openWardrobe', () => ctrl.broadcast({ type: 'openWardrobe' })),
-    vscode.commands.registerCommand('devdiorama.cycleTheme', () => ctrl.cycleTheme()),
-    vscode.commands.registerCommand('devdiorama.cycleWeather', () => ctrl.cycleWeather()),
-    vscode.commands.registerCommand('devdiorama.cycleAvatar', () => ctrl.cycleAvatar()),
-    vscode.commands.registerCommand('devdiorama.nextQuote', () => {
+    vscode.commands.registerCommand('pixelStudio.openTab', () => ctrl.openEditorTab()),
+    vscode.commands.registerCommand('pixelStudio.openWardrobe', () => ctrl.broadcast({ type: 'openWardrobe' })),
+    vscode.commands.registerCommand('pixelStudio.cycleTheme', () => ctrl.cycleTheme()),
+    vscode.commands.registerCommand('pixelStudio.cycleWeather', () => ctrl.cycleWeather()),
+    vscode.commands.registerCommand('pixelStudio.cycleAvatar', () => ctrl.cycleAvatar()),
+    vscode.commands.registerCommand('pixelStudio.nextQuote', () => {
       ctrl.rotateQuote(ctrl.lastMood, true);
       ctrl.pushState('Next quote');
     }),
-    vscode.commands.registerCommand('devdiorama.toggleMotion', () => ctrl.toggleMotion()),
-    vscode.commands.registerCommand('devdiorama.toggleFocus', () => ctrl.toggleFocus()),
-    vscode.commands.registerCommand('devdiorama.startGame', () => ctrl.broadcast({ type: 'startGame' })),
-    vscode.commands.registerCommand('devdiorama.cycleAudio', () => ctrl.broadcast({ type: 'cycleAudio' })),
-    vscode.commands.registerCommand('devdiorama.refillCoffee', () => {
+    vscode.commands.registerCommand('pixelStudio.toggleMotion', () => ctrl.toggleMotion()),
+    vscode.commands.registerCommand('pixelStudio.toggleFocus', () => ctrl.toggleFocus()),
+    vscode.commands.registerCommand('pixelStudio.startGame', () => ctrl.broadcast({ type: 'startGame' })),
+    vscode.commands.registerCommand('pixelStudio.cycleAudio', () => ctrl.broadcast({ type: 'cycleAudio' })),
+    vscode.commands.registerCommand('pixelStudio.refillCoffee', () => {
       ctrl.coffees++;
-      ctrl.context.globalState.update('devdiorama.coffees', ctrl.coffees);
+      ctrl.context.globalState.update('pixelStudio.coffees', ctrl.coffees);
       ctrl.addXp(2);
       ctrl.logEvent('Brewed coffee', 2);
       ctrl.broadcast({ type: 'sipCoffee' });
       ctrl.pushState('+2 XP sip');
     }),
-    vscode.commands.registerCommand('devdiorama.petCat', () => {
+    vscode.commands.registerCommand('pixelStudio.petCat', () => {
       ctrl.pets++;
-      ctrl.context.globalState.update('devdiorama.pets', ctrl.pets);
+      ctrl.context.globalState.update('pixelStudio.pets', ctrl.pets);
       ctrl.addXp(1);
       ctrl.logEvent('Petted Mochi', 1);
       ctrl.pushState('Purr');
@@ -1292,7 +1292,7 @@ function activate(context) {
       const vr = e.visibleRanges[0];
       const total = Math.max(1, e.textEditor.document.lineCount || 1);
       const midLine = (vr.start.line + vr.end.line) / 2;
-      const pos = vscode.workspace.getConfiguration('devdiorama').get('position', 'explorer');
+      const pos = vscode.workspace.getConfiguration('pixelStudio').get('position', 'explorer');
       const nx = pos === 'explorer' || pos === 'scm' || pos === 'activitybar' ? 0.65 : 0.5;
       const ny = Math.max(0, Math.min(1, midLine / total));
       ctrl.broadcast({ type: 'cursorMove', nx, ny });
@@ -1322,12 +1322,12 @@ function activate(context) {
       ctrl.pushState();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('devdiorama.reducedMotion')) {
-        ctrl.reducedMotion = vscode.workspace.getConfiguration('devdiorama').get('reducedMotion', false);
-        ctrl.context.globalState.update('devdiorama.reducedMotion', ctrl.reducedMotion);
+      if (e.affectsConfiguration('pixelStudio.reducedMotion')) {
+        ctrl.reducedMotion = vscode.workspace.getConfiguration('pixelStudio').get('reducedMotion', false);
+        ctrl.context.globalState.update('pixelStudio.reducedMotion', ctrl.reducedMotion);
         ctrl.syncGlobalMouseTracker();
       }
-      if (e.affectsConfiguration('devdiorama')) ctrl.pushState();
+      if (e.affectsConfiguration('pixelStudio')) ctrl.pushState();
     }),
   );
 
