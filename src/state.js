@@ -1,10 +1,20 @@
 // Pure testable logic (no vscode dependency).
 
-const { CHARACTER_CATALOG, CHARACTER_CATEGORIES, getCatalogCharacter } = require('./characters');
+const { SPRITE_LIST, SPRITE_CATEGORIES, getSprite } = require('./sprites');
 const THEMES = ['tokyo-midnight', 'sunset-lofi', 'sakura-dawn', 'matcha-cafe', 'gameboy-retro'];
 const WEATHERS = ['starry', 'rain', 'snow', 'sunny', 'sunset'];
 const AVATARS = ['coder', 'neko', 'ninja'];
-const CHARACTER_PRESETS = [...CHARACTER_CATALOG.map((c) => c.id), 'custom'];
+const CHARACTER_PRESETS = [...SPRITE_LIST.map((s) => s.id), 'custom'];
+const DESK_FONTS = ['pixel', 'sans', 'serif', 'bold', 'italic'];
+const DESK_COLORS = ['#00F5D4', '#FDE047', '#FF4D94', '#FFFFFF', '#38BDF8', '#F97316', '#A78BFA', '#4ADE80', '#F43F5E'];
+
+function sanitizeHexColor(val, fallback = '#00F5D4') {
+  return typeof val === 'string' && /^#[0-9A-Fa-f]{6}$/.test(val.trim()) ? val.trim() : fallback;
+}
+
+function sanitizeDeskFont(val) {
+  return DESK_FONTS.includes(val) ? val : 'pixel';
+}
 const HAIR_STYLES = ['spiky', 'bob', 'hood', 'curl', 'buzz'];
 const HAIR_COLORS = ['#38BDF8', '#1E293B', '#92400E', '#F59E0B', '#EC4899', '#EF4444', '#A855F7', '#F8FAFC'];
 const SKIN_TONES = ['#FFD7BA', '#F1C27D', '#E0AC69', '#C68642', '#8D5524'];
@@ -52,7 +62,7 @@ function sanitizeCharacter(raw) {
   const obj = raw && typeof raw === 'object' ? raw : {};
   const preset = typeof obj.preset === 'string' && CHARACTER_PRESETS.includes(obj.preset) ? obj.preset : 'default';
   if (preset !== 'custom') {
-    const entry = getCatalogCharacter(preset);
+    const entry = getSprite(preset);
     return { preset: entry.id };
   }
   return {
@@ -317,6 +327,9 @@ module.exports = {
   WEATHERS,
   AVATARS,
   CHARACTER_PRESETS,
+  SPRITE_CATEGORIES,
+  DESK_FONTS,
+  DESK_COLORS,
   HAIR_STYLES,
   HAIR_COLORS,
   SKIN_TONES,
@@ -332,6 +345,8 @@ module.exports = {
   nextAvatar,
   nextCharacterPreset,
   sanitizeCharacter,
+  sanitizeHexColor,
+  sanitizeDeskFont,
   normalizeCursor,
   classifyContainerMode,
   computeWpm,

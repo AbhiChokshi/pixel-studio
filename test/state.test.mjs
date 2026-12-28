@@ -3,19 +3,23 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 
 const require = createRequire(import.meta.url);
-const { QUOTES } = require('../src/quotes.js');
+const { QUOTES, QUOTE_DECK, nextCycleQuote } = require('../src/quotes.js');
+const { SPRITE_LIST } = require('../src/sprites.js');
 const {
   THEMES,
   WEATHERS,
   AVATARS,
   CHARACTER_PRESETS,
+  DESK_FONTS,
+  DESK_COLORS,
   DEFAULT_CHARACTER,
   levelFromXp,
   nextTheme,
   nextWeather,
   nextAvatar,
-  nextCharacterPreset,
   sanitizeCharacter,
+  sanitizeHexColor,
+  sanitizeDeskFont,
   normalizeCursor,
   classifyContainerMode,
   computeWpm,
@@ -158,23 +162,43 @@ test('decoupled weather, character presets, cursor normalization, and container 
   for (let i = 0; i < WEATHERS.length; i++) seenW.add((w = nextWeather(w)));
   assert.equal(seenW.size, 5);
 
-  let p = CHARACTER_PRESETS[0];
-  assert.ok(CHARACTER_PRESETS.length >= 100, `Expected 100+ characters, got ${CHARACTER_PRESETS.length}`);
-  assert.ok(CHARACTER_PRESETS.includes('groot'));
-  assert.ok(CHARACTER_PRESETS.includes('ironman'));
-  assert.ok(CHARACTER_PRESETS.includes('hulk'));
-  assert.ok(CHARACTER_PRESETS.includes('thor'));
-  assert.ok(CHARACTER_PRESETS.includes('tanjiro'));
-  assert.ok(CHARACTER_PRESETS.includes('itachi'));
-  assert.ok(CHARACTER_PRESETS.includes('naruto'));
-  assert.ok(CHARACTER_PRESETS.includes('modi'));
-  assert.ok(CHARACTER_PRESETS.includes('motabhai'));
+  // All 36 handcrafted pixel-matrix sprites have valid dimensions & palette keys
+  assert.equal(SPRITE_LIST.length, 36);
+  for (const s of SPRITE_LIST) {
+    assert.equal(s.rows.length, s.h, `${s.id} row count mismatch`);
+    for (const row of s.rows) {
+      assert.equal(row.length, s.w, `${s.id} row width mismatch`);
+      for (const ch of row) {
+        assert.ok(ch === '.' || Boolean(s.palette[ch]), `${s.id} missing palette key '${ch}'`);
+      }
+    }
+  }
+  for (const mustHave of ['cap', 'pikachu', 'doraemon', 'hulk', 'ironman', 'groot', 'thor', 'spiderman', 'superman', 'batman', 'tanjiro', 'itachi', 'naruto', 'modi', 'motabhai', 'baburao']) {
+    assert.ok(CHARACTER_PRESETS.includes(mustHave), `Missing sprite: ${mustHave}`);
+  }
   assert.equal(sanitizeCharacter({ preset: 'spiderman', outfit: 'hoodie' }).preset, 'spiderman');
   assert.equal(sanitizeCharacter({ preset: 'batman' }).preset, 'batman');
   assert.equal(sanitizeCharacter({ preset: 'modi' }).preset, 'modi');
   const custom = sanitizeCharacter({ preset: 'custom', hairStyle: 'bob', hairColor: '#EC4899', skinTone: '#C68642', outfit: 'jacket', accessory: 'glasses' });
   assert.deepEqual(custom, { preset: 'custom', hairStyle: 'bob', hairColor: '#EC4899', skinTone: '#C68642', outfit: 'jacket', accessory: 'glasses' });
   assert.equal(sanitizeCharacter({ preset: 'custom', hairColor: 'javascript:alert(1)' }).hairColor, DEFAULT_CHARACTER.hairColor);
+
+  // Desk plaque sanitization
+  assert.equal(sanitizeHexColor('#fde047'), '#fde047');
+  assert.equal(sanitizeHexColor('javascript:alert(1)'), '#00F5D4');
+  assert.equal(sanitizeDeskFont('serif'), 'serif');
+  assert.equal(sanitizeDeskFont('comic-xss'), 'pixel');
+  assert.ok(DESK_FONTS.length === 5 && DESK_COLORS.length >= 6);
+
+  // 1,000+ unique cycling quotes wrapping cleanly back to #1
+  assert.ok(QUOTE_DECK.length >= 1000, `Expected 1000+ unique quotes, got ${QUOTE_DECK.length}`);
+  assert.equal(new Set(QUOTE_DECK).size, QUOTE_DECK.length, 'QUOTE_DECK must contain zero duplicates');
+  const last = nextCycleQuote(QUOTE_DECK.length - 1);
+  assert.equal(last.index, QUOTE_DECK.length);
+  assert.equal(last.nextCursor, 0);
+  const wrapped = nextCycleQuote(last.nextCursor);
+  assert.equal(wrapped.index, 1);
+  assert.equal(wrapped.quote, QUOTE_DECK[0]);
 
   // When docked in Explorer/sidebar, cursor always glances RIGHT toward the editor pane!
   assert.equal(normalizeCursor(15, 50, 10, 20, 100, 'panel').nx, 0.5);

@@ -1,8 +1,8 @@
 {
   "name": "devdiorama",
   "displayName": "DevDiorama — Pixel Studio",
-  "description": "Animated 200x125 anime rooftop studio for VS Code, Antigravity, Cursor, Windsurf & Kiro. Multi-repo Git radar, commit fireworks, 7-day heatmap, Focus sprint, offline WebAudio rain/lo-fi synth, 3 avatars, achievements, daily goal, bug-zap mini-game & 80+ non-repeating quotes — 0 deps, 100% offline.",
-  "version": "0.7.0",
+  "description": "Animated 320x200 pixel rooftop studio for VS Code, Antigravity, Cursor, Windsurf & Kiro. 36 handcrafted characters + Custom Wardrobe, custom desk nameplate, 1,096+ unique cycling quotes, whole-IDE eye tracking, multi-repo Git radar, 7-day heatmap, Focus sprint, offline rain/lo-fi synth & bug-zap beetles — 0 deps, 100% offline.",
+  "version": "0.8.0",
   "publisher": "abofficial",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -101,7 +101,7 @@
       { "command": "devdiorama.cycleAvatar", "title": "Switch Pixel Avatar", "category": "DevDiorama", "icon": "$(account)" },
       { "command": "devdiorama.cycleTheme", "title": "Cycle Room Theme", "category": "DevDiorama", "icon": "$(color-mode)" },
       { "command": "devdiorama.cycleWeather", "title": "Cycle Window Weather", "category": "DevDiorama", "icon": "$(cloud)" },
-      { "command": "devdiorama.openWardrobe", "title": "Open Character Wardrobe", "category": "DevDiorama", "icon": "$(account)" },
+      { "command": "devdiorama.openWardrobe", "title": "Open Wardrobe & Desk Plaque", "category": "DevDiorama", "icon": "$(account)" },
       { "command": "devdiorama.refillCoffee", "title": "Refill Coffee", "category": "DevDiorama", "icon": "$(coffee)" },
       { "command": "devdiorama.petCat", "title": "Pet Mochi", "category": "DevDiorama", "icon": "$(heart)" },
       { "command": "devdiorama.nextQuote", "title": "Next Dev Quote", "category": "DevDiorama", "icon": "$(comment)" },

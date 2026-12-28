@@ -3,12 +3,14 @@ const { execFile } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { QUOTES } = require('./src/quotes');
-const { CHARACTER_CATALOG, CHARACTER_CATEGORIES } = require('./src/characters');
+const { nextCycleQuote } = require('./src/quotes');
+const { SPRITE_LIST, SPRITE_CATEGORIES } = require('./src/sprites');
 const { spawn } = require('child_process');
 const {
   THEMES,
   WEATHERS,
+  DESK_FONTS,
+  DESK_COLORS,
   HAIR_STYLES,
   HAIR_COLORS,
   SKIN_TONES,
@@ -18,14 +20,14 @@ const {
   levelFromXp,
   nextTheme,
   nextWeather,
-  nextAvatar,
   sanitizeCharacter,
+  sanitizeHexColor,
+  sanitizeDeskFont,
   normalizeCursor,
   computeWpm,
   pickTimeBucket,
   determineMood,
   applyDiagnosticsTransition,
-  pickUniqueQuote,
   buildQuests,
   evaluateAchievements,
   dayKey,
@@ -123,8 +125,9 @@ class DevDioramaController {
     this.eyeReminder = false;
     this.lastQuoteAt = 0;
     this.lastMood = 'idle';
-    this.recentQuotes = [];
     this.currentQuote = '';
+    this.quoteIndex = 1;
+    this.quoteTotal = 1;
     this.activity = [];
     this.claimedQuests = new Set();
     this.lastCursorPostAt = 0;
@@ -133,7 +136,7 @@ class DevDioramaController {
     this.mouseProc = null;
     this.mouseBuf = '';
 
-    // Persistent state (decoupled roomTheme, weather, lampOn & character!)
+    // Persistent state (decoupled roomTheme, weather, lampOn, character & desk plaque!)
     const gs = context.globalState;
     const legacyTheme = vscode.workspace.getConfiguration('devdiorama').get('theme', 'tokyo-midnight');
     this.roomTheme = gs.get('devdiorama.roomTheme', THEMES.includes(legacyTheme) ? legacyTheme : 'tokyo-midnight');
@@ -141,6 +144,10 @@ class DevDioramaController {
     if (!WEATHERS.includes(this.weather)) this.weather = 'starry';
     this.lampOn = gs.get('devdiorama.lampOn', true);
     this.character = sanitizeCharacter(gs.get('devdiorama.character', DEFAULT_CHARACTER));
+    this.quoteCursor = Number(gs.get('devdiorama.quoteCursor', 0)) || 0;
+    this.deskText = String(gs.get('devdiorama.deskText', '') || '').trim().slice(0, 24);
+    this.deskTextColor = sanitizeHexColor(gs.get('devdiorama.deskTextColor', '#00F5D4'));
+    this.deskTextFont = sanitizeDeskFont(gs.get('devdiorama.deskTextFont', 'pixel'));
 
     this.xp = gs.get('devdiorama.xp', 0);
     this.coffees = gs.get('devdiorama.coffees', 1);
@@ -164,7 +171,7 @@ class DevDioramaController {
     this.sessionCommits = 0;
 
     this.rotateQuote('idle', true);
-    this.logEvent('Pixel Studio v0.6.0 ready', 0);
+    this.logEvent('Pixel Studio v0.8.0 ready', 0);
     this.updateStatusBar();
   }
 
@@ -235,6 +242,8 @@ class DevDioramaController {
     const accOpts = ACCESSORIES.map((a) => `<button type="button" class="w-pill" data-acc="${a}">${a}</button>`).join('');
     const themeOpts = THEMES.map((t) => `<button type="button" class="w-pill" data-room-theme="${t}">${t.split('-')[0]}</button>`).join('');
     const weatherOpts = WEATHERS.map((w) => `<button type="button" class="w-pill" data-weather="${w}">${w}</button>`).join('');
+    const deskColorOpts = DESK_COLORS.map((c) => `<button type="button" class="w-swatch" data-desk-color="${c}" style="background:${c}" title="${c}" aria-label="Desk text color ${c}"></button>`).join('');
+    const deskFontOpts = DESK_FONTS.map((f) => `<button type="button" class="w-pill" data-desk-font="${f}">${f}</button>`).join('');
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -262,7 +271,10 @@ class DevDioramaController {
     width: 100%; min-height: 100%;
     padding: 0;
   }
-  .stage-col { position: relative; flex-shrink: 0; }
+  .stage-col {
+    position: sticky; top: 0; z-index: 15; flex-shrink: 0;
+    background: var(--vscode-sideBar-background, #0b1020);
+  }
   .stage {
     position: relative; width: 100%;
     aspect-ratio: 16 / 10;
@@ -416,23 +428,25 @@ class DevDioramaController {
     .hud-zone { flex: 1; display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; overflow-y: auto; padding: 0; }
   }
 
-  /* Pixel-Art Wardrobe Modal */
-  .wardrobe-backdrop {
-    display: none; position: fixed; inset: 0; z-index: 40;
-    background: rgba(5, 8, 20, 0.72); align-items: center; justify-content: center; padding: 10px;
-  }
-  .wardrobe-backdrop.open { display: flex; }
-  .wardrobe {
-    width: 100%; max-width: 340px; max-height: 92vh; overflow-y: auto;
-    background: var(--vscode-editorWidget-background, #111827);
-    border: 1px solid var(--vscode-widget-border, rgba(148,163,184,0.35));
-    border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  /* Inline Non-Blocking Wardrobe & Desk Plaque Drawer (never covers the canvas!) */
+  .wardrobe-drawer {
+    display: none; flex-direction: column; gap: 8px;
+    background: var(--vscode-editorWidget-background, rgba(17,24,39,0.92));
+    border: 1px solid var(--vscode-widget-border, rgba(148,163,184,0.28));
+    border-radius: 5px; padding: 9px; margin: 0 6px 8px;
     font-size: 10px;
   }
-  .wardrobe-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; }
+  .wardrobe-drawer.open { display: flex; }
+  body.wardrobe-open .hud-zone { display: none !important; }
+  body[data-layout="wide"] .wardrobe-drawer {
+    flex: 1; min-width: 0; margin: 0; overflow-y: auto; max-height: calc(100vh - 14px);
+  }
+  body[data-layout="full"] .stage-col { max-width: 680px; margin: 0 auto; width: 100%; }
+  body[data-layout="full"] .wardrobe-drawer { margin: 0; }
+  .wardrobe-head { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px; }
   .w-group { display: flex; flex-direction: column; gap: 4px; }
   .w-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.6px; opacity: 0.65; }
-  .w-row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .w-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
   .w-pill {
     background: rgba(148,163,184,0.1); color: var(--vscode-foreground);
     border: 1px solid rgba(148,163,184,0.22); border-radius: 3px;
@@ -445,6 +459,10 @@ class DevDioramaController {
     width: 18px; height: 18px; border-radius: 3px; border: 2px solid transparent; cursor: pointer; padding: 0;
   }
   .w-swatch.active { border-color: #00F5D4; transform: scale(1.08); }
+  .w-color-input {
+    width: 24px; height: 18px; padding: 0; border: 1px solid rgba(148,163,184,0.35);
+    border-radius: 3px; background: transparent; cursor: pointer;
+  }
   .w-divider { height: 1px; background: rgba(148,163,184,0.18); margin: 2px 0; }
   .hidden { display: none !important; }
 </style>
@@ -463,6 +481,46 @@ class DevDioramaController {
         <div class="min-status">
           <div class="min-top"><span id="stats">LV 1 · WPM 0</span><span id="minThemeHint" style="opacity:0.6;"></span></div>
           <span class="mini-q" id="miniQuote" title="Click for next quote"></span>
+        </div>
+      </div>
+
+      <!-- Inline Non-Blocking Wardrobe & Desk Plaque Drawer (canvas stays live!) -->
+      <div class="wardrobe-drawer" id="wardrobeDrawer" role="region" aria-label="Wardrobe and Desk Plaque">
+        <div class="wardrobe-head">
+          <span>WARDROBE &amp; DESK</span>
+          <button class="flat-btn" id="btnCloseWardrobe" type="button">Done</button>
+        </div>
+        <div class="w-group">
+          <div class="w-label">Characters (36 Handcrafted + Custom)</div>
+          <input class="goal-input" id="charSearch" type="search" placeholder="Search Cap, Pikachu, Doraemon, Hulk, Modi..." />
+          <div class="w-row" id="charCats"></div>
+          <div class="w-row" id="charGrid" style="max-height:140px;overflow-y:auto;"></div>
+        </div>
+        <div id="customFields" class="w-group" style="gap:6px;">
+          <div class="w-group"><div class="w-label">Hair Style</div><div class="w-row">${hairStyleOpts}</div></div>
+          <div class="w-group"><div class="w-label">Hair Color</div><div class="w-row">${hairColorOpts}</div></div>
+          <div class="w-group"><div class="w-label">Skin Tone</div><div class="w-row">${skinOpts}</div></div>
+          <div class="w-group"><div class="w-label">Outfit</div><div class="w-row">${outfitOpts}</div></div>
+          <div class="w-group"><div class="w-label">Accessory</div><div class="w-row">${accOpts}</div></div>
+        </div>
+        <div class="w-divider"></div>
+        <div class="w-group">
+          <div class="w-label">Desk Front Plaque (Live Text)</div>
+          <div style="display:flex;gap:4px;">
+            <input class="goal-input" id="deskTextInput" type="text" maxlength="24" placeholder="Your name or tagline on desk..." />
+            <button class="flat-btn" id="btnClearDesk" type="button">Clear</button>
+          </div>
+          <div class="w-row">${deskColorOpts}<input type="color" id="deskColorPicker" class="w-color-input" title="Pick custom color" aria-label="Custom desk plaque color" /></div>
+          <div class="w-row">${deskFontOpts}</div>
+        </div>
+        <div class="w-divider"></div>
+        <div class="w-group">
+          <div class="w-label">Room Theme (never changes character)</div>
+          <div class="w-row">${themeOpts}</div>
+        </div>
+        <div class="w-group">
+          <div class="w-label">Window Weather</div>
+          <div class="w-row">${weatherOpts}</div>
         </div>
       </div>
 
@@ -513,38 +571,6 @@ class DevDioramaController {
     </div>
   </div>
 
-  <!-- Pixel-Art Wardrobe Modal (decoupled Character vs Room Theme / Weather) -->
-  <div class="wardrobe-backdrop" id="wardrobeModal" role="dialog" aria-modal="true" aria-label="Character Wardrobe">
-    <div class="wardrobe">
-      <div class="wardrobe-head">
-        <span>WARDROBE &amp; ROOM</span>
-        <button class="flat-btn" id="btnCloseWardrobe" type="button">Done</button>
-      </div>
-      <div class="w-group">
-        <div class="w-label">Characters (105 — Search &amp; Pick)</div>
-        <input class="goal-input" id="charSearch" type="search" placeholder="Search Groot, Hulk, Tanjiro, Itachi, Modi..." />
-        <div class="w-row" id="charCats"></div>
-        <div class="w-row" id="charGrid" style="max-height:165px;overflow-y:auto;"></div>
-      </div>
-      <div id="customFields" class="w-group" style="gap:6px;">
-        <div class="w-group"><div class="w-label">Hair Style</div><div class="w-row">${hairStyleOpts}</div></div>
-        <div class="w-group"><div class="w-label">Hair Color</div><div class="w-row">${hairColorOpts}</div></div>
-        <div class="w-group"><div class="w-label">Skin Tone</div><div class="w-row">${skinOpts}</div></div>
-        <div class="w-group"><div class="w-label">Outfit</div><div class="w-row">${outfitOpts}</div></div>
-        <div class="w-group"><div class="w-label">Accessory</div><div class="w-row">${accOpts}</div></div>
-      </div>
-      <div class="w-divider"></div>
-      <div class="w-group">
-        <div class="w-label">Room Theme (never changes character)</div>
-        <div class="w-row">${themeOpts}</div>
-      </div>
-      <div class="w-group">
-        <div class="w-label">Window Weather</div>
-        <div class="w-row">${weatherOpts}</div>
-      </div>
-    </div>
-  </div>
-
   <script nonce="${nonce}" src="${escapeHtml(audioUri.toString())}"></script>
   <script nonce="${nonce}" src="${escapeHtml(scriptUri.toString())}"></script>
 </body>
@@ -555,13 +581,16 @@ class DevDioramaController {
     this.activity = pushFeedEvent(this.activity, shortTime(Date.now()), text, xp, 7);
   }
 
-  rotateQuote(mood, force = false) {
+  rotateQuote(_mood, force = false) {
     const now = Date.now();
     if (!force && now - this.lastQuoteAt < 18000) return;
     const cfg = this.getConfig();
-    const picked = pickUniqueQuote(QUOTES, mood, this.recentQuotes, cfg.customQuotes);
+    const picked = nextCycleQuote(this.quoteCursor, cfg.customQuotes);
     this.currentQuote = picked.quote;
-    this.recentQuotes = picked.recent;
+    this.quoteIndex = picked.index;
+    this.quoteTotal = picked.total;
+    this.quoteCursor = picked.nextCursor;
+    this.context.globalState.update('devdiorama.quoteCursor', this.quoteCursor);
     this.lastQuoteAt = now;
   }
 
@@ -763,6 +792,22 @@ class DevDioramaController {
     this.pushState(`Style: ${this.character.preset}`);
   }
 
+  setDeskStyle(raw = {}) {
+    if (typeof raw.text === 'string') {
+      this.deskText = raw.text.trim().slice(0, 24);
+      this.context.globalState.update('devdiorama.deskText', this.deskText);
+    }
+    if (typeof raw.color === 'string') {
+      this.deskTextColor = sanitizeHexColor(raw.color, this.deskTextColor);
+      this.context.globalState.update('devdiorama.deskTextColor', this.deskTextColor);
+    }
+    if (typeof raw.font === 'string') {
+      this.deskTextFont = sanitizeDeskFont(raw.font);
+      this.context.globalState.update('devdiorama.deskTextFont', this.deskTextFont);
+    }
+    this.pushState(raw.toast ? 'Desk plaque saved' : '');
+  }
+
   cycleTheme() {
     this.setRoomTheme(nextTheme(this.roomTheme));
   }
@@ -778,7 +823,7 @@ class DevDioramaController {
   }
 
   cycleAvatar() {
-    const order = ['default', 'spiderman', 'superman', 'batman'];
+    const order = SPRITE_LIST.map((s) => s.id);
     const idx = order.indexOf(this.character.preset);
     const nextPreset = order[(idx + 1) % order.length];
     this.setCharacter({ preset: nextPreset });
@@ -823,6 +868,8 @@ class DevDioramaController {
       this.toggleLamp();
     } else if (msg.type === 'setCharacter') {
       this.setCharacter(msg.character);
+    } else if (msg.type === 'setDeskStyle') {
+      this.setDeskStyle(msg);
     } else if (msg.type === 'cycleAvatar') {
       this.cycleAvatar();
     } else if (msg.type === 'toggleMotion') {
@@ -873,7 +920,7 @@ class DevDioramaController {
       this.logEvent(`Mini-game: ${score} zapped`, 0);
       this.pushState(`Scored ${score}`);
     } else if (msg.type === 'ready') {
-      this.broadcast({ type: 'catalog', characters: CHARACTER_CATALOG, categories: CHARACTER_CATEGORIES });
+      this.broadcast({ type: 'catalog', sprites: SPRITE_LIST, categories: SPRITE_CATEGORIES });
       this.pushState();
     }
   }
@@ -1042,6 +1089,11 @@ class DevDioramaController {
       focusLeftSec,
       focusLabel: focusLeftSec > 0 ? formatClock(focusLeftSec) : '',
       quote: this.currentQuote,
+      quoteIndex: this.quoteIndex,
+      quoteTotal: this.quoteTotal,
+      deskText: this.deskText,
+      deskTextColor: this.deskTextColor,
+      deskTextFont: this.deskTextFont,
       quests,
       achievements,
       feed: this.activity,

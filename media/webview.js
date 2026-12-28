@@ -41,17 +41,22 @@
   const badgeCountEl = $('badgeCount');
   const feedEl = $('feed');
   const slayStatEl = $('slayStat');
-  const wardrobeModal = $('wardrobeModal');
+  const minThemeHintEl = $('minThemeHint');
+  const wardrobeDrawer = $('wardrobeDrawer');
   const customFields = $('customFields');
   const btnCloseWardrobe = $('btnCloseWardrobe');
   const charSearch = $('charSearch');
   const charCats = $('charCats');
   const charGrid = $('charGrid');
+  const deskTextInput = $('deskTextInput');
+  const deskColorPicker = $('deskColorPicker');
+  const btnClearDesk = $('btnClearDesk');
 
-  let catalog = [];
-  let categories = ['all', 'heroes', 'anime', 'movies', 'desi', 'memes', 'custom'];
+  let sprites = [];
+  let categories = ['all', 'heroes', 'anime', 'desi', 'movies', 'memes', 'custom'];
   let activeCharCat = 'all';
   let charQuery = '';
+  let deskDirty = false;
   let lastGlobalMs = 0;
 
   // Room palettes control ONLY room architecture, ambient lighting tint, desk, lamp & monitor chrome.
@@ -106,10 +111,10 @@
 
   // Interactive hitboxes in logical 320x200 space
   const HITBOXES = [
-    { id: 'lamp', x: 248, y: 74, w: 36, h: 66, tip: 'Click to toggle room lamp' },
-    { id: 'mug', x: 204, y: 112, w: 26, h: 26, tip: 'Click for a coffee sip (+2 XP)' },
-    { id: 'cat', x: 230, y: 112, w: 46, h: 28, tip: 'Click to pet Mochi (+1 XP)' },
-    { id: 'character', x: 146, y: 66, w: 56, h: 72, tip: 'Click to open Character Wardrobe' },
+    { id: 'lamp', x: 262, y: 74, w: 30, h: 64, tip: 'Click to toggle room lamp' },
+    { id: 'mug', x: 208, y: 112, w: 22, h: 24, tip: 'Click for a coffee sip (+2 XP)' },
+    { id: 'cat', x: 232, y: 112, w: 30, h: 26, tip: 'Click to pet Mochi (+1 XP)' },
+    { id: 'character', x: 146, y: 74, w: 64, h: 62, tip: 'Click to toggle Wardrobe & Desk Plaque' },
     { id: 'window', x: 44, y: 18, w: 232, h: 90, tip: 'Click to cycle window weather' },
   ];
 
@@ -152,6 +157,11 @@
     focusLeftSec: 0,
     focusLabel: '',
     quote: '',
+    quoteIndex: 1,
+    quoteTotal: 1,
+    deskText: '',
+    deskTextColor: '#00F5D4',
+    deskTextFont: 'pixel',
     quests: [],
     achievements: [],
     feed: [],
@@ -249,8 +259,9 @@
       statsEl.textContent = `LV${state.level} · ${state.wpm} WPM · ${errBadge}`;
     }
     if (miniQuoteEl) miniQuoteEl.textContent = state.showQuotes ? (state.quote || '') : '';
+    if (minThemeHintEl) minThemeHintEl.textContent = state.quoteTotal > 1 ? `${state.quoteIndex || 1}/${state.quoteTotal}` : '';
     if (quoteEl) quoteEl.textContent = state.showQuotes ? (state.quote ? `"${state.quote}"` : '') : '';
-    if (quoteMoodEl) quoteMoodEl.textContent = (state.mood || 'idle').toUpperCase();
+    if (quoteMoodEl) quoteMoodEl.textContent = `${(state.mood || 'idle').toUpperCase()}${state.quoteTotal > 1 ? ` · ${state.quoteIndex || 1}/${state.quoteTotal}` : ''}`;
     if (rankTitleEl) rankTitleEl.textContent = `Lv.${state.level} ${state.rank}`;
     if (xpMetaEl) xpMetaEl.textContent = `${state.xp} XP · ${state.xpToNext} to next`;
     if (streakLabelEl) streakLabelEl.textContent = `${state.streak || 0}d streak`;
@@ -262,6 +273,12 @@
     if (eyeNudgeEl) eyeNudgeEl.classList.toggle('show', Boolean(state.eyeReminder));
     if (goalInputEl && !goalDirty && document.activeElement !== goalInputEl) {
       goalInputEl.value = state.dailyGoal || '';
+    }
+    if (deskTextInput && !deskDirty && document.activeElement !== deskTextInput) {
+      deskTextInput.value = state.deskText || '';
+    }
+    if (deskColorPicker && /^#[0-9A-Fa-f]{6}$/.test(state.deskTextColor || '')) {
+      deskColorPicker.value = state.deskTextColor;
     }
 
     if (reposEl) {
@@ -350,8 +367,8 @@
         accent: '#FACC15',
       };
     }
-    return catalog.find((c) => c.id === ch.preset) || {
-      id: 'default', name: 'Default Dev', skin: '#FFD7BA', hair: 'spiky', hairCol: '#38BDF8', top: '#4F46E5', accent: '#E0E7FF', acc: 'headphones',
+    return sprites.find((c) => c.id === ch.preset) || sprites[0] || {
+      id: 'default', name: 'Default Dev', w: 28, h: 28, palette: {}, rows: [],
     };
   }
 
@@ -376,7 +393,7 @@
     charCats.querySelectorAll('[data-char-cat]').forEach((b) => b.classList.toggle('active', b.dataset.charCat === activeCharCat));
     const q = charQuery.trim().toLowerCase();
     charGrid.innerHTML = '';
-    const filtered = catalog.filter((c) => {
+    const filtered = sprites.filter((c) => {
       if (activeCharCat !== 'all' && activeCharCat !== 'custom' && c.cat !== activeCharCat) return false;
       if (q && !c.name.toLowerCase().includes(q) && !c.id.includes(q) && !c.cat.includes(q)) return false;
       return true;
@@ -398,16 +415,18 @@
   }
 
   function syncWardrobeUI() {
-    if (!wardrobeModal) return;
+    if (!wardrobeDrawer) return;
     const ch = state.character || DEFAULT_CHAR;
     renderCharCatalogUI();
-    wardrobeModal.querySelectorAll('[data-hair-style]').forEach((b) => b.classList.toggle('active', b.dataset.hairStyle === ch.hairStyle));
-    wardrobeModal.querySelectorAll('[data-hair-color]').forEach((b) => b.classList.toggle('active', b.dataset.hairColor === ch.hairColor));
-    wardrobeModal.querySelectorAll('[data-skin]').forEach((b) => b.classList.toggle('active', b.dataset.skin === ch.skinTone));
-    wardrobeModal.querySelectorAll('[data-outfit]').forEach((b) => b.classList.toggle('active', b.dataset.outfit === ch.outfit));
-    wardrobeModal.querySelectorAll('[data-acc]').forEach((b) => b.classList.toggle('active', b.dataset.acc === ch.accessory));
-    wardrobeModal.querySelectorAll('[data-room-theme]').forEach((b) => b.classList.toggle('active', b.dataset.roomTheme === state.roomTheme));
-    wardrobeModal.querySelectorAll('[data-weather]').forEach((b) => b.classList.toggle('active', b.dataset.weather === state.weather));
+    wardrobeDrawer.querySelectorAll('[data-hair-style]').forEach((b) => b.classList.toggle('active', b.dataset.hairStyle === ch.hairStyle));
+    wardrobeDrawer.querySelectorAll('[data-hair-color]').forEach((b) => b.classList.toggle('active', b.dataset.hairColor === ch.hairColor));
+    wardrobeDrawer.querySelectorAll('[data-skin]').forEach((b) => b.classList.toggle('active', b.dataset.skin === ch.skinTone));
+    wardrobeDrawer.querySelectorAll('[data-outfit]').forEach((b) => b.classList.toggle('active', b.dataset.outfit === ch.outfit));
+    wardrobeDrawer.querySelectorAll('[data-acc]').forEach((b) => b.classList.toggle('active', b.dataset.acc === ch.accessory));
+    wardrobeDrawer.querySelectorAll('[data-desk-color]').forEach((b) => b.classList.toggle('active', b.dataset.deskColor.toLowerCase() === (state.deskTextColor || '#00F5D4').toLowerCase()));
+    wardrobeDrawer.querySelectorAll('[data-desk-font]').forEach((b) => b.classList.toggle('active', b.dataset.deskFont === (state.deskTextFont || 'pixel')));
+    wardrobeDrawer.querySelectorAll('[data-room-theme]').forEach((b) => b.classList.toggle('active', b.dataset.roomTheme === state.roomTheme));
+    wardrobeDrawer.querySelectorAll('[data-weather]').forEach((b) => b.classList.toggle('active', b.dataset.weather === state.weather));
     if (customFields) customFields.classList.toggle('hidden', ch.preset !== 'custom');
   }
 
@@ -611,48 +630,103 @@
     px(74, 166, 6, 3, p.sill);
     px(240, 166, 6, 3, p.sill);
 
-    // Desk plant (left)
-    px(38, 118, 16, 16, '#C2410C');
-    px(40, 120, 12, 4, '#EA580C');
-    px(36, 108, 20, 10, '#22C55E');
-    px(40, 102, 12, 8, '#4ADE80');
+    // Custom Engraved Desk Front-Panel Plaque (between the drawers)
+    const deskText = String(state.deskText || '').trim();
+    if (deskText) {
+      const color = /^#[0-9A-Fa-f]{6}$/.test(state.deskTextColor || '') ? state.deskTextColor : '#00F5D4';
+      const fontKey = state.deskTextFont || 'pixel';
+      const pxX = 114, pxY = 154, pxW = 92, pxH = 32;
+      px(pxX, pxY, pxW, pxH, '#0B1020');
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.6;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pxX + 0.5, pxY + 0.5, pxW - 1, pxH - 1);
+      ctx.globalAlpha = 1;
+      px(pxX + 2, pxY + 2, 2, 2, color);
+      px(pxX + pxW - 4, pxY + 2, 2, 2, color);
+      px(pxX + 2, pxY + pxH - 4, 2, 2, color);
+      px(pxX + pxW - 4, pxY + pxH - 4, 2, 2, color);
 
-    // Tall PC tower + LED status bars
-    px(64, 92, 24, 42, p.monFrame);
-    px(68, 96, 16, 34, '#0B1220');
-    for (let i = 0; i < 6; i++) {
-      const lit = Math.sin(t * 4 + i * 0.9) > -0.2;
-      px(72, 100 + i * 5, 8, 2, state.mood === 'fire' ? '#FF5E7E' : lit ? p.monGlow : p.monAlt);
+      const fontMap = {
+        pixel: (sz) => `700 ${sz}px ui-monospace, "Cascadia Code", monospace`,
+        sans: (sz) => `600 ${sz}px system-ui, -apple-system, sans-serif`,
+        serif: (sz) => `600 ${sz}px Georgia, "Times New Roman", serif`,
+        bold: (sz) => `900 ${sz}px system-ui, Impact, sans-serif`,
+        italic: (sz) => `italic 600 ${sz}px Georgia, serif`,
+      };
+      const mkFont = fontMap[fontKey] || fontMap.pixel;
+      let lines = [deskText];
+      if (deskText.length > 12 && deskText.includes(' ')) {
+        const mid = Math.floor(deskText.length / 2);
+        let best = deskText.indexOf(' ');
+        for (let i = 0; i < deskText.length; i++) {
+          if (deskText[i] === ' ' && Math.abs(i - mid) < Math.abs(best - mid)) best = i;
+        }
+        if (best > 0) lines = [deskText.slice(0, best), deskText.slice(best + 1)];
+      }
+      let sz = lines.length === 2 ? 10 : 12;
+      while (sz > 6) {
+        ctx.font = mkFont(sz);
+        const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
+        if (widest <= pxW - 10) break;
+        sz -= 1;
+      }
+      ctx.font = mkFont(sz);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = color;
+      if (lines.length === 1) {
+        ctx.fillText(lines[0], pxX + pxW / 2, pxY + pxH / 2 + 0.5, pxW - 8);
+      } else {
+        ctx.fillText(lines[0], pxX + pxW / 2, pxY + pxH / 2 - sz * 0.58, pxW - 8);
+        ctx.fillText(lines[1], pxX + pxW / 2, pxY + pxH / 2 + sz * 0.58, pxW - 8);
+      }
+      ctx.restore();
     }
 
-    // Dual-look main monitor (left-center)
-    px(96, 86, 56, 38, p.monFrame);
-    px(100, 90, 48, 30, p.monBg);
-    px(118, 124, 12, 10, p.monFrame);
-    px(110, 130, 28, 4, p.monFrame);
+    // Desk plant (left)
+    px(36, 118, 16, 16, '#C2410C');
+    px(38, 120, 12, 4, '#EA580C');
+    px(34, 108, 20, 10, '#22C55E');
+    px(38, 102, 12, 8, '#4ADE80');
+
+    // Tall PC tower + LED status bars
+    px(60, 92, 24, 42, p.monFrame);
+    px(64, 96, 16, 34, '#0B1220');
+    for (let i = 0; i < 6; i++) {
+      const lit = Math.sin(t * 4 + i * 0.9) > -0.2;
+      px(68, 100 + i * 5, 8, 2, state.mood === 'fire' ? '#FF5E7E' : lit ? p.monGlow : p.monAlt);
+    }
+
+    // Dual-look main monitor (left-center, shifted left to give wide 68px character pocket 144..212)
+    px(92, 86, 52, 38, p.monFrame);
+    px(96, 90, 44, 30, p.monBg);
+    px(112, 124, 12, 10, p.monFrame);
+    px(104, 130, 28, 4, p.monFrame);
     // Scrolling code lines inside monitor
     const codeColor = state.mood === 'errors' || state.mood === 'fire' ? p.monWarn : p.monGlow;
     for (let r = 0; r < 5; r++) {
-      const len = 10 + ((r * 13 + Math.floor(t * (state.wpm > 20 ? 3 : 0.6))) % 30);
-      px(104, 94 + r * 5, len, 2, r === 1 ? p.monAlt : codeColor);
+      const len = 10 + ((r * 13 + Math.floor(t * (state.wpm > 20 ? 3 : 0.6))) % 28);
+      px(100, 94 + r * 5, len, 2, r === 1 ? p.monAlt : codeColor);
     }
     // Mechanical keyboard with glowing keys
-    px(118, 129, 44, 5, '#1E293B');
+    px(112, 129, 44, 5, '#1E293B');
     for (let k = 0; k < 10; k++) {
-      px(120 + k * 4, 130, 3, 2, k % 3 === 0 ? p.monGlow : k % 3 === 1 ? p.monAlt : p.neon1);
+      px(114 + k * 4, 130, 3, 2, k % 3 === 0 ? p.monGlow : k % 3 === 1 ? p.monAlt : p.neon1);
     }
 
     // Interactive Coffee Mug (sip lifts it up to mouth!)
     const sipAge = (performance.now() - sipStart) / 1000;
     const isSipping = sipAge >= 0 && sipAge < 1.2;
     if (!isSipping) {
-      px(208, 120, 14, 14, '#F8FAFC');
-      px(222, 123, 4, 7, '#CBD5E1');
-      px(210, 122, 10, 3, '#78350F');
+      px(212, 120, 14, 14, '#F8FAFC');
+      px(226, 123, 4, 7, '#CBD5E1');
+      px(214, 122, 10, 3, '#78350F');
       // Rising steam
       for (let i = 0; i < 2; i++) {
         const sy = 116 - ((t * 14 + i * 7) % 14);
-        px(212 + i * 4 + Math.sin(t * 4 + i) * 2, sy, 2, 3, 'rgba(226,232,240,0.65)');
+        px(216 + i * 4 + Math.sin(t * 4 + i) * 2, sy, 2, 3, 'rgba(226,232,240,0.65)');
       }
     }
 
@@ -699,9 +773,75 @@
     ctx.fillRect(0, 0, W, H);
   }
 
-  // ==================== 105-CHARACTER PAPER-DOLL COMPOSITOR ====================
+  // ==================== 36 HANDCRAFTED PIXEL-MATRIX SPRITES + CUSTOM ====================
+  function drawPixelSprite(sprite, t, nowMs) {
+    const typing = state.wpm > 12 && !state.reducedMotion;
+    const highFiveAge = (nowMs - highFiveStart) / 1000;
+    const sipAge = (nowMs - sipStart) / 1000;
+    const isSipping = sipAge >= 0 && sipAge < 1.2;
+    const bob = typing ? Math.round(Math.sin(t * 14) * 1.2) : Math.round(Math.sin(t * 2.1) * 0.8);
+
+    // Smooth subtle lean toward IDE cursor/mouse without distorting a single pixel!
+    gazeCurr.x += (gazeTarget.x - gazeCurr.x) * Math.min(1, lastDt * 12);
+    gazeCurr.y += (gazeTarget.y - gazeCurr.y) * Math.min(1, lastDt * 12);
+    const leanX = Math.round(Math.max(-2, Math.min(2, gazeCurr.x * 2)));
+    const leanY = Math.round(Math.max(-1, Math.min(1, gazeCurr.y * 1)));
+
+    const scale = 2;
+    const sw = sprite.w * scale;
+    const sh = sprite.h * scale;
+    const ox = Math.round(178 - sw / 2) + leanX;
+    const oy = Math.round(134 - sh + bob + leanY);
+
+    // Chair back behind sprite
+    px(154, 96, 48, 38, '#1E293B');
+    px(158, 100, 40, 32, '#334155');
+
+    // Golden aura behind Super Saiyan Goku
+    if (sprite.id === 'goku-ssj') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(253,224,71,0.22)';
+      ctx.fillRect(ox - 4, oy - 6, sw + 8, sh + 6);
+      ctx.restore();
+    }
+
+    // Crisp 2x integer pixel-matrix render (100% faithful to contact-sheet verified sprites)
+    const pal = sprite.palette || {};
+    const rows = sprite.rows || [];
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      for (let c = 0; c < row.length; c++) {
+        const ch = row[c];
+        if (ch === '.' || !pal[ch]) continue;
+        ctx.fillStyle = pal[ch];
+        ctx.fillRect(ox + c * scale, oy + r * scale, scale, scale);
+      }
+    }
+
+    // Subtle overlays for live actions (sip / high-five / active typing)
+    if (isSipping) {
+      px(174, oy + Math.round(sh * 0.48), 12, 12, '#F8FAFC');
+      px(176, oy + Math.round(sh * 0.52), 8, 3, '#78350F');
+      for (let i = 0; i < 2; i++) {
+        px(176 + i * 4, oy + Math.round(sh * 0.36) - ((t * 14 + i * 6) % 10), 2, 3, 'rgba(226,232,240,0.8)');
+      }
+    } else if (highFiveAge >= 0 && highFiveAge < 0.7) {
+      px(ox + sw + 2, oy + 18 - Math.round(Math.sin(highFiveAge * Math.PI) * 10), 8, 8, '#FDE047');
+    } else if (typing) {
+      const ly = Math.round(Math.sin(t * 20) * 1.5);
+      const ry = Math.round(Math.sin(t * 20 + Math.PI) * 1.5);
+      px(148, 129 + ly, 6, 4, '#E2E8F0');
+      px(160, 129 + ry, 6, 4, '#E2E8F0');
+    }
+  }
+
   function drawCharacter(t, nowMs) {
+    const ch = state.character || DEFAULT_CHAR;
     const r = getActiveRecipe();
+    if (ch.preset !== 'custom' && Array.isArray(r.rows) && r.rows.length > 0) {
+      drawPixelSprite(r, t, nowMs);
+      return;
+    }
     const isBig = r.scale === 'big';
     const isSpider = r.extra === 'web';
     const isBat = r.hair === 'cowl' && r.extra === 'bat';
@@ -1141,19 +1281,30 @@
     else if (hit.id === 'character') openWardrobe();
   });
 
-  // ==================== WARDROBE MODAL ====================
+  // ==================== INLINE NON-BLOCKING WARDROBE & DESK PLAQUE ====================
   function openWardrobe() {
-    if (!wardrobeModal) return;
+    if (!wardrobeDrawer) return;
     syncWardrobeUI();
-    wardrobeModal.classList.add('open');
+    const isOpen = wardrobeDrawer.classList.toggle('open');
+    document.body.classList.toggle('wardrobe-open', isOpen);
   }
   function closeWardrobe() {
-    if (wardrobeModal) wardrobeModal.classList.remove('open');
+    if (wardrobeDrawer) wardrobeDrawer.classList.remove('open');
+    document.body.classList.remove('wardrobe-open');
   }
   function updateCharacter(patch) {
     const curr = state.character || DEFAULT_CHAR;
     const next = { ...curr, ...patch };
+    state.character = next;
+    syncWardrobeUI();
     vscode.postMessage({ type: 'setCharacter', character: next });
+  }
+  function updateDeskStyle(patch) {
+    if (typeof patch.text === 'string') state.deskText = patch.text.slice(0, 24);
+    if (typeof patch.color === 'string') state.deskTextColor = patch.color;
+    if (typeof patch.font === 'string') state.deskTextFont = patch.font;
+    syncWardrobeUI();
+    vscode.postMessage({ type: 'setDeskStyle', ...patch });
   }
 
   canvas.addEventListener('pointerleave', () => { lastPointerMs = 0; });
@@ -1164,33 +1315,60 @@
       renderCharCatalogUI();
     });
   }
-  if (btnCloseWardrobe) btnCloseWardrobe.addEventListener('click', closeWardrobe);
-  if (wardrobeModal) {
-    wardrobeModal.addEventListener('click', (ev) => {
-      if (ev.target === wardrobeModal) closeWardrobe();
+  if (deskTextInput) {
+    deskTextInput.addEventListener('input', (ev) => {
+      deskDirty = true;
+      updateDeskStyle({ text: ev.target.value || '' });
     });
-    wardrobeModal.querySelectorAll('[data-preset]').forEach((b) =>
+    const commitDesk = () => {
+      deskDirty = false;
+      updateDeskStyle({ text: deskTextInput.value || '', toast: true });
+    };
+    deskTextInput.addEventListener('change', commitDesk);
+    deskTextInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { commitDesk(); deskTextInput.blur(); }
+    });
+  }
+  if (deskColorPicker) {
+    deskColorPicker.addEventListener('input', (ev) => updateDeskStyle({ color: ev.target.value }));
+  }
+  if (btnClearDesk) {
+    btnClearDesk.addEventListener('click', () => {
+      deskDirty = false;
+      if (deskTextInput) deskTextInput.value = '';
+      updateDeskStyle({ text: '', toast: true });
+    });
+  }
+  if (btnCloseWardrobe) btnCloseWardrobe.addEventListener('click', closeWardrobe);
+  if (wardrobeDrawer) {
+    wardrobeDrawer.querySelectorAll('[data-preset]').forEach((b) =>
       b.addEventListener('click', () => updateCharacter({ preset: b.dataset.preset })),
     );
-    wardrobeModal.querySelectorAll('[data-hair-style]').forEach((b) =>
+    wardrobeDrawer.querySelectorAll('[data-hair-style]').forEach((b) =>
       b.addEventListener('click', () => updateCharacter({ preset: 'custom', hairStyle: b.dataset.hairStyle })),
     );
-    wardrobeModal.querySelectorAll('[data-hair-color]').forEach((b) =>
+    wardrobeDrawer.querySelectorAll('[data-hair-color]').forEach((b) =>
       b.addEventListener('click', () => updateCharacter({ preset: 'custom', hairColor: b.dataset.hairColor })),
     );
-    wardrobeModal.querySelectorAll('[data-skin]').forEach((b) =>
+    wardrobeDrawer.querySelectorAll('[data-skin]').forEach((b) =>
       b.addEventListener('click', () => updateCharacter({ preset: 'custom', skinTone: b.dataset.skin })),
     );
-    wardrobeModal.querySelectorAll('[data-outfit]').forEach((b) =>
+    wardrobeDrawer.querySelectorAll('[data-outfit]').forEach((b) =>
       b.addEventListener('click', () => updateCharacter({ preset: 'custom', outfit: b.dataset.outfit })),
     );
-    wardrobeModal.querySelectorAll('[data-acc]').forEach((b) =>
+    wardrobeDrawer.querySelectorAll('[data-acc]').forEach((b) =>
       b.addEventListener('click', () => updateCharacter({ preset: 'custom', accessory: b.dataset.acc })),
     );
-    wardrobeModal.querySelectorAll('[data-room-theme]').forEach((b) =>
+    wardrobeDrawer.querySelectorAll('[data-desk-color]').forEach((b) =>
+      b.addEventListener('click', () => updateDeskStyle({ color: b.dataset.deskColor })),
+    );
+    wardrobeDrawer.querySelectorAll('[data-desk-font]').forEach((b) =>
+      b.addEventListener('click', () => updateDeskStyle({ font: b.dataset.deskFont })),
+    );
+    wardrobeDrawer.querySelectorAll('[data-room-theme]').forEach((b) =>
       b.addEventListener('click', () => vscode.postMessage({ type: 'setRoomTheme', theme: b.dataset.roomTheme })),
     );
-    wardrobeModal.querySelectorAll('[data-weather]').forEach((b) =>
+    wardrobeDrawer.querySelectorAll('[data-weather]').forEach((b) =>
       b.addEventListener('click', () => vscode.postMessage({ type: 'setWeather', weather: b.dataset.weather })),
     );
   }
@@ -1229,7 +1407,7 @@
       renderUI();
       if (state.toast) showToast(state.toast);
     } else if (ev.data.type === 'catalog') {
-      catalog = Array.isArray(ev.data.characters) ? ev.data.characters : [];
+      sprites = Array.isArray(ev.data.sprites) ? ev.data.sprites : [];
       categories = Array.isArray(ev.data.categories) ? ev.data.categories : categories;
       renderCharCatalogUI();
     } else if (ev.data.type === 'globalMouse') {

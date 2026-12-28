@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+- **36 Visually Verified Handcrafted Pixel-Art Sprites (`src/sprites*.js`):** Replaced generic procedural box characters with handcrafted ASCII pixel-matrix sprites inspected in batches against contact sheets (`Captain America`, `Pikachu`, `Doraemon`, `Big Hulk`, `Iron Man`, `Groot`, `Thor`, `Spider-Man`, `Superman`, `Batman`, `Deadpool`, `Wolverine`, `Tanjiro`, `Itachi`, `Naruto`, `Sasuke`, `Kakashi`, `Gojo`, `Luffy`, `Zoro`, `Goku`, `Goku SSJ`, `Saitama`, `PM Modi`, `Mota Bhai`, `Baburao`, `Darth Vader`, `Yoda`, `Mario`, `Sonic`, `Shrek`, `Harry Potter`, `Tux`, `Duck`, `Neko`, `Default Dev`) + `Custom` Wardrobe mix-and-match.
+- **Non-Blocking Inline Wardrobe Drawer:** Replaced the full-screen modal overlay with an inline collapsible drawer directly beneath the sticky pixel canvas (or beside it in Terminal/wide mode) so the character updates live with zero obstruction.
+- **Custom Desk Front-Panel Plaque:** Write up to 24 characters right onto the front apron of the desk with live preview, 9 preset colors + custom color picker, and 5 font styles (`pixel`, `sans`, `serif`, `bold`, `italic`), persisted in `context.globalState`.
+- **1,096 Unique Cycling Quotes (`src/quotes.js`):** Deterministic coprime-shuffled deck (`1 → 1,096 → 1`) guaranteeing zero duplicates until the full cycle completes (plus `customQuotes` support).
+
 ## 0.7.0
 - **105 Procedural Pixel Characters (`src/characters.js`):** Added searchable category Wardrobe (`All`, `Heroes`, `Anime`, `Movies`, `Funny/Desi`, `Memes`, `Custom`) featuring **Iron Man, Groot, Big Hulk, Thor, Spider-Man, Superman, Batman, Tanjiro, Itachi, Naruto, Gojo, Luffy, Goku, PM Modi, Mota Bhai**, and 90+ more!
 - **Whole-IDE Eye Tracking (Linux X11 + Windows):** Read-only `XQueryPointer` / PowerShell helper follows your cursor across the entire IDE (automatically paused when unfocused or closed), plus fixed rightward editor-pane gaze bias so typing on line 110 looks *toward* the editor instead of left.
