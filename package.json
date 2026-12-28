@@ -3,7 +3,7 @@
   "displayName": "DevDiorama — Pixel Studio",
   "description": "Animated 200x125 anime rooftop studio for VS Code, Antigravity, Cursor, Windsurf & Kiro. Multi-repo Git radar, commit fireworks, 7-day heatmap, Focus sprint, offline WebAudio rain/lo-fi synth, 3 avatars, achievements, daily goal, bug-zap mini-game & 80+ non-repeating quotes — 0 deps, 100% offline.",
   "version": "0.3.0",
-  "publisher": "AbhiChokshi",
+  "publisher": "abofficial",
   "icon": "media/icon.png",
   "galleryBanner": {
     "color": "#0f172a",
