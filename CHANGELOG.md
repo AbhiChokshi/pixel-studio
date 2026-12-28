@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+- **Native GNOME Wayland Pointer Helper (`extras/gnome-pointer/`):** Added an optional, read-only GNOME Shell 45–51 companion extension exposing `io.github.abofficial.DevDioramaPointer.GetPointer()` (monitor-normalized `0..1` coordinates) over session D-Bus — no unsafe mode, no root, no `input` group, no keyboard access.
+- **Automatic D-Bus → X11/XWayland Fallback:** On Linux, `extension.js` connects to the companion D-Bus helper at 25Hz when enabled, and cleanly falls back to X11/XWayland `XQueryPointer` otherwise.
+
 ## 0.9.3
 - **Multi-Monitor Windows Tracking Parity:** Upgraded the Windows PowerShell tracker to match `dev-darshan`'s `Screen::FromPoint($p).Bounds` (per-monitor bounds, `windowsHide: true`, change-only writes at 45ms).
 - **Natural Gaze Center-Return:** Eyes now smoothly relax back to center after 3 seconds of no pointer or editor activity instead of staying stuck staring down at the last edited line or terminal.

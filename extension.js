@@ -180,7 +180,7 @@ class DevDioramaController {
     this.sessionCommits = 0;
 
     this.rotateQuote('idle', true);
-    this.logEvent('Pixel Studio v0.9.3 ready', 0);
+    this.logEvent('Pixel Studio v0.10.0 ready', 0);
     this.updateStatusBar();
   }
 
@@ -694,10 +694,31 @@ class DevDioramaController {
 
   startGlobalMouseTracker() {
     if (this.mouseProc) return;
-    if (process.platform === 'linux' && process.env.DISPLAY) {
+    if (process.platform === 'linux' && (process.env.DISPLAY || process.env.WAYLAND_DISPLAY)) {
       const py = [
         'import ctypes, os, re, subprocess, sys, time',
-        '# On Wayland, XQueryPointer only sees XWayland windows and sends stale coords for native Wayland IDEs.',
+        '# 1. Preferred on native GNOME Wayland: optional read-only D-Bus helper (no unsafe mode, no root).',
+        'try:',
+        '  from gi.repository import Gio, GLib',
+        '  bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)',
+        '  def read_dbus():',
+        '    res = bus.call_sync("org.gnome.Shell", "/io/github/abofficial/DevDioramaPointer", "io.github.abofficial.DevDioramaPointer", "GetPointer", None, GLib.VariantType("(dd)"), Gio.DBusCallFlags.NONE, 250, None)',
+        '    nx, ny = res.unpack()',
+        '    return (round(float(nx), 3), round(float(ny), 3))',
+        '  cur0 = read_dbus()',
+        '  last = cur0',
+        '  sys.stdout.write(f"{cur0[0]},{cur0[1]}\\n"); sys.stdout.flush()',
+        '  while True:',
+        '    time.sleep(0.04)',
+        '    cur = read_dbus()',
+        '    if cur != last:',
+        '      last = cur',
+        '      sys.stdout.write(f"{cur[0]},{cur[1]}\\n"); sys.stdout.flush()',
+        'except Exception:',
+        '  pass',
+        '# 2. Fallback: X11 / XWayland (skips stale Wayland-only XQueryPointer when IDE runs natively).',
+        'if not os.environ.get("DISPLAY"):',
+        '  sys.exit(0)',
         'if os.environ.get("XDG_SESSION_TYPE") == "wayland":',
         '  try:',
         '    tree = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True, stderr=subprocess.DEVNULL)',

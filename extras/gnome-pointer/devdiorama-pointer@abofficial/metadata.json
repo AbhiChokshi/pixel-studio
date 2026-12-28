@@ -1,0 +1,8 @@
+{
+  "uuid": "devdiorama-pointer@abofficial",
+  "name": "DevDiorama Pointer",
+  "description": "Read-only session D-Bus helper exposing monitor-normalized pointer coordinates (x, y) for DevDiorama eye tracking on native GNOME Wayland. No unsafe mode, no root, no keyboard access.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "url": "https://github.com/AbhiChokshi/devdiorama",
+  "version": 1
+}
