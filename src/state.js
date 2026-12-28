@@ -1,7 +1,89 @@
 // Pure testable logic (no vscode dependency).
 
 const THEMES = ['tokyo-midnight', 'sunset-lofi', 'sakura-dawn', 'matcha-cafe', 'gameboy-retro'];
+const WEATHERS = ['starry', 'rain', 'snow', 'sunny', 'sunset'];
 const AVATARS = ['coder', 'neko', 'ninja'];
+const CHARACTER_PRESETS = ['default', 'spiderman', 'superman', 'batman', 'custom'];
+const HAIR_STYLES = ['spiky', 'bob', 'hood', 'curl', 'buzz'];
+const HAIR_COLORS = ['#38BDF8', '#1E293B', '#92400E', '#F59E0B', '#EC4899', '#EF4444', '#A855F7', '#F8FAFC'];
+const SKIN_TONES = ['#FFD7BA', '#F1C27D', '#E0AC69', '#C68642', '#8D5524'];
+const OUTFITS = ['hoodie', 'sweater', 'jacket', 'suit', 'spider', 'super', 'bat'];
+const ACCESSORIES = ['none', 'glasses', 'headphones', 'mask', 'visor'];
+
+const DEFAULT_CHARACTER = {
+  preset: 'default',
+  hairStyle: 'spiky',
+  hairColor: '#38BDF8',
+  skinTone: '#FFD7BA',
+  outfit: 'hoodie',
+  accessory: 'headphones',
+};
+
+const PRESET_DEFINITIONS = {
+  default: { ...DEFAULT_CHARACTER },
+  spiderman: {
+    preset: 'spiderman',
+    hairStyle: 'spiky',
+    hairColor: '#1E293B',
+    skinTone: '#FFD7BA',
+    outfit: 'spider',
+    accessory: 'none',
+  },
+  superman: {
+    preset: 'superman',
+    hairStyle: 'curl',
+    hairColor: '#1E293B',
+    skinTone: '#FFD7BA',
+    outfit: 'super',
+    accessory: 'none',
+  },
+  batman: {
+    preset: 'batman',
+    hairStyle: 'spiky',
+    hairColor: '#1E293B',
+    skinTone: '#FFD7BA',
+    outfit: 'bat',
+    accessory: 'none',
+  },
+};
+
+function sanitizeCharacter(raw) {
+  const obj = raw && typeof raw === 'object' ? raw : {};
+  const preset = CHARACTER_PRESETS.includes(obj.preset) ? obj.preset : 'default';
+  if (preset !== 'custom' && PRESET_DEFINITIONS[preset]) {
+    return { ...PRESET_DEFINITIONS[preset] };
+  }
+  return {
+    preset: 'custom',
+    hairStyle: HAIR_STYLES.includes(obj.hairStyle) ? obj.hairStyle : DEFAULT_CHARACTER.hairStyle,
+    hairColor: HAIR_COLORS.includes(obj.hairColor) ? obj.hairColor : DEFAULT_CHARACTER.hairColor,
+    skinTone: SKIN_TONES.includes(obj.skinTone) ? obj.skinTone : DEFAULT_CHARACTER.skinTone,
+    outfit: OUTFITS.includes(obj.outfit) ? obj.outfit : DEFAULT_CHARACTER.outfit,
+    accessory: ACCESSORIES.includes(obj.accessory) ? obj.accessory : DEFAULT_CHARACTER.accessory,
+  };
+}
+
+function nextWeather(current) {
+  return nextInList(WEATHERS, current);
+}
+
+function nextCharacterPreset(current) {
+  return nextInList(CHARACTER_PRESETS, current);
+}
+
+function normalizeCursor(line, character, startLine, endLine, maxChars = 100) {
+  const span = Math.max(1, endLine - startLine);
+  const ny = Math.max(0, Math.min(1, (line - startLine) / span));
+  const nx = Math.max(0, Math.min(1, character / Math.max(1, maxChars)));
+  return { nx, ny };
+}
+
+function classifyContainerMode(width, height, isTab = false) {
+  if (isTab) return 'full';
+  if (width >= 380 && height <= 360) return 'wide';
+  if (height >= 260) return 'tall';
+  return 'compact';
+}
 
 const RANKS = [
   'Pixel Apprentice',
@@ -228,12 +310,26 @@ function formatClock(totalSeconds) {
 
 module.exports = {
   THEMES,
+  WEATHERS,
   AVATARS,
+  CHARACTER_PRESETS,
+  HAIR_STYLES,
+  HAIR_COLORS,
+  SKIN_TONES,
+  OUTFITS,
+  ACCESSORIES,
+  DEFAULT_CHARACTER,
+  PRESET_DEFINITIONS,
   RANKS,
   ACHIEVEMENT_DEFS,
   levelFromXp,
   nextTheme,
+  nextWeather,
   nextAvatar,
+  nextCharacterPreset,
+  sanitizeCharacter,
+  normalizeCursor,
+  classifyContainerMode,
   computeWpm,
   pickTimeBucket,
   determineMood,

@@ -5,9 +5,20 @@ const fs = require('fs');
 const path = require('path');
 const { QUOTES } = require('./src/quotes');
 const {
+  THEMES,
+  WEATHERS,
+  HAIR_STYLES,
+  HAIR_COLORS,
+  SKIN_TONES,
+  OUTFITS,
+  ACCESSORIES,
+  DEFAULT_CHARACTER,
   levelFromXp,
   nextTheme,
+  nextWeather,
   nextAvatar,
+  sanitizeCharacter,
+  normalizeCursor,
   computeWpm,
   pickTimeBucket,
   determineMood,
@@ -32,7 +43,6 @@ function discoverGitRoots() {
       roots.add(p);
       continue;
     }
-    // Discover immediate child repos (e.g., k:\GIT\rulelock, k:\GIT\devdiorama).
     try {
       for (const entry of fs.readdirSync(p, { withFileTypes: true })) {
         if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'node_modules') continue;
@@ -90,7 +100,7 @@ function shortTime(ms) {
 class DevDioramaController {
   constructor(context) {
     this.context = context;
-    this.views = new Map(); // webviewHost -> mode ('compact' | 'full' | 'tab')
+    this.views = new Map();
     this.statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 95);
     this.statusBar.command = 'devdiorama.open';
     this.statusBar.tooltip = 'Open DevDiorama — Pixel Studio';
@@ -115,9 +125,19 @@ class DevDioramaController {
     this.currentQuote = '';
     this.activity = [];
     this.claimedQuests = new Set();
+    this.lastCursorPostAt = 0;
+    this.cursorTimer = null;
+    this.pendingCursor = null;
 
-    // Persistent state
+    // Persistent state (decoupled roomTheme, weather, lampOn & character!)
     const gs = context.globalState;
+    const legacyTheme = vscode.workspace.getConfiguration('devdiorama').get('theme', 'tokyo-midnight');
+    this.roomTheme = gs.get('devdiorama.roomTheme', THEMES.includes(legacyTheme) ? legacyTheme : 'tokyo-midnight');
+    this.weather = gs.get('devdiorama.weather', 'starry');
+    if (!WEATHERS.includes(this.weather)) this.weather = 'starry';
+    this.lampOn = gs.get('devdiorama.lampOn', true);
+    this.character = sanitizeCharacter(gs.get('devdiorama.character', DEFAULT_CHARACTER));
+
     this.xp = gs.get('devdiorama.xp', 0);
     this.coffees = gs.get('devdiorama.coffees', 1);
     this.pets = gs.get('devdiorama.pets', 0);
@@ -132,7 +152,6 @@ class DevDioramaController {
     this.dailyGoalDate = gs.get('devdiorama.dailyGoalDate', '');
     this.dailyGoal = this.dailyGoalDate === dayKey(Date.now()) ? gs.get('devdiorama.dailyGoal', '') : '';
 
-    // Session counters for quests
     this.sessionSaves = 0;
     this.sessionSlayed = 0;
     this.sessionPeakWpm = 0;
@@ -141,15 +160,13 @@ class DevDioramaController {
     this.sessionCommits = 0;
 
     this.rotateQuote('idle', true);
-    this.logEvent('Pixel Studio v0.3.0 ready', 0);
+    this.logEvent('Pixel Studio v0.6.0 ready', 0);
     this.updateStatusBar();
   }
 
   getConfig() {
     const cfg = vscode.workspace.getConfiguration('devdiorama');
     return {
-      theme: cfg.get('theme', 'tokyo-midnight'),
-      avatar: cfg.get('avatar', 'coder'),
       reducedMotion: cfg.get('reducedMotion', false),
       showQuotes: cfg.get('showQuotes', true),
       showStatusBar: cfg.get('showStatusBar', true),
@@ -161,7 +178,6 @@ class DevDioramaController {
   makeProvider(mode) {
     return {
       resolveWebviewView: (view) => {
-        // Override any cached IDE view title cleanly.
         view.title = 'Pixel Studio';
         this.attachWebview(view, mode, () => view.onDidDispose(() => this.views.delete(view)));
       },
@@ -175,6 +191,7 @@ class DevDioramaController {
       vscode.ViewColumn.Active,
       {
         enableScripts: true,
+        retainContextWhenHidden: true,
         localResourceRoots: [vscode.Uri.file(path.join(this.context.extensionPath, 'media'))],
       },
     );
@@ -199,198 +216,323 @@ class DevDioramaController {
   }
 
   buildHtml(nonce, audioUri, scriptUri, mode) {
-    const isFull = mode === 'full' || mode === 'tab';
     const isTab = mode === 'tab';
+    const hairStyleOpts = HAIR_STYLES.map((h) => `<button type="button" class="w-pill" data-hair-style="${h}">${h}</button>`).join('');
+    const hairColorOpts = HAIR_COLORS.map((c) => `<button type="button" class="w-swatch" data-hair-color="${c}" style="background:${c}" title="${c}" aria-label="Hair color ${c}"></button>`).join('');
+    const skinOpts = SKIN_TONES.map((c) => `<button type="button" class="w-swatch" data-skin="${c}" style="background:${c}" title="${c}" aria-label="Skin tone ${c}"></button>`).join('');
+    const outfitOpts = OUTFITS.map((o) => `<button type="button" class="w-pill" data-outfit="${o}">${o}</button>`).join('');
+    const accOpts = ACCESSORIES.map((a) => `<button type="button" class="w-pill" data-acc="${a}">${a}</button>`).join('');
+    const themeOpts = THEMES.map((t) => `<button type="button" class="w-pill" data-room-theme="${t}">${t.split('-')[0]}</button>`).join('');
+    const weatherOpts = WEATHERS.map((w) => `<button type="button" class="w-pill" data-weather="${w}">${w}</button>`).join('');
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
   * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%;
     background: transparent; color: var(--vscode-foreground);
     font-family: var(--vscode-font-family);
-    overflow-x: hidden; overflow-y: ${isFull ? 'auto' : 'hidden'};
+    overflow: hidden;
   }
-  .wrap {
-    padding: ${isTab ? '16px' : '0'};
-    max-width: ${isTab ? '760px' : 'none'};
-    margin: ${isTab ? '0 auto' : '0'};
-    display: flex; flex-direction: column; gap: ${isTab ? '8px' : '2px'};
+  .shell {
+    container-type: size;
+    container-name: studio;
+    width: 100%; height: 100%;
+    overflow-x: hidden; overflow-y: auto;
+    display: flex; flex-direction: column;
   }
+  .layout {
+    display: flex; flex-direction: column; gap: 6px;
+    width: 100%; min-height: 100%;
+    padding: 0;
+  }
+  .stage-col { position: relative; flex-shrink: 0; }
   .stage {
-    position: relative; width: 100%; border-radius: ${isTab ? '8px' : '0'}; overflow: hidden;
-    border: ${isTab ? '1px solid var(--vscode-widget-border, rgba(148,163,184,0.28))' : 'none'};
-    box-shadow: ${isTab ? '0 4px 14px rgba(0,0,0,0.3)' : 'none'}; cursor: pointer;
+    position: relative; width: 100%;
+    aspect-ratio: 16 / 10;
+    background: #070B1E;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
   }
-  canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+  canvas#scene {
+    display: block; width: 100%; height: 100%;
+    object-fit: contain;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
   .chip {
     position: absolute; top: 6px; font-size: 9px; font-family: ui-monospace, monospace;
     font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
-    padding: 2px 6px; border-radius: 4px; background: rgba(11,16,38,0.78); color: #E2E8F0;
+    padding: 2px 6px; border-radius: 3px; background: rgba(7,11,30,0.78); color: #E2E8F0;
     border: 1px solid rgba(255,255,255,0.14); pointer-events: none;
   }
   .mood-chip { left: 6px; }
   .toast {
     right: 6px; color: #00F5D4; border-color: rgba(0,245,212,0.4);
-    opacity: 0; transform: translateY(-4px); transition: all 0.25s ease;
+    opacity: 0; transform: translateY(-4px); transition: opacity 0.2s ease, transform 0.2s ease;
   }
   .toast.show { opacity: 1; transform: translateY(0); }
   .game-badge {
     position: absolute; bottom: 6px; left: 6px; right: 6px; display: none;
     justify-content: space-between; font-size: 9px; font-family: ui-monospace, monospace; font-weight: 700;
-    padding: 3px 7px; border-radius: 4px; background: rgba(10,14,26,0.86); color: #FFD166;
+    padding: 3px 7px; border-radius: 3px; background: rgba(10,14,26,0.88); color: #FFD166;
     border: 1px solid rgba(255,209,102,0.42); pointer-events: none;
   }
   .game-badge.show { display: flex; }
-  .card {
-    border-radius: 7px; padding: 8px;
-    background: var(--vscode-editorWidget-background, rgba(128,128,128,0.08));
-    border: 1px solid var(--vscode-widget-border, rgba(148,163,184,0.18));
-    display: flex; flex-direction: column; gap: 6px;
+
+  .xpbar { height: 2px; width: 100%; background: rgba(148,163,184,0.2); overflow: hidden; flex-shrink: 0; }
+  .xpfill { height: 100%; width: 0%; background: linear-gradient(90deg, #00F5D4, #38BDF8, #A78BFA); transition: width 0.35s ease; }
+
+  .min-status {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 3px 6px; font-size: 10px; font-family: ui-monospace, monospace; opacity: 0.85;
   }
-  .nudge {
-    display: none; align-items: center; justify-content: space-between; gap: 6px;
-    background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.4);
-    border-radius: 6px; padding: 6px 8px; font-size: 10px;
+  .min-status .mini-q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: italic; opacity: 0.72; cursor: pointer; font-family: var(--vscode-font-family); }
+
+  .hud-zone { display: flex; flex-direction: column; gap: 8px; padding: 6px 8px 10px; }
+  .hud-block {
+    border-top: 1px solid var(--vscode-widget-border, rgba(148,163,184,0.18));
+    padding-top: 7px; display: flex; flex-direction: column; gap: 5px;
   }
-  .nudge.show { display: flex; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .rank { font-size: 11px; font-weight: 700; }
+  .hud-block:first-child { border-top: none; padding-top: 0; }
+  .sec-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 9px; text-transform: uppercase; letter-spacing: 0.7px; opacity: 0.65; font-weight: 700;
+  }
+  .rank-line { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 11px; }
+  .rank-line b { font-weight: 700; }
   .sub { font-size: 10px; opacity: 0.72; font-family: ui-monospace, monospace; }
-  .xpbar { height: 5px; width: 100%; background: rgba(148,163,184,0.22); border-radius: 3px; overflow: hidden; }
-  .xpfill { height: 100%; width: 0%; background: linear-gradient(90deg, #00F5D4, #38BDF8, #A78BFA); transition: width 0.4s ease; }
-  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  .kpi { text-align: center; padding: 4px 2px; border-radius: 5px; background: rgba(148,163,184,0.09); font-family: ui-monospace, monospace; }
-  .kpi b { display: block; font-size: 11px; }
-  .kpi span { font-size: 8.5px; opacity: 0.68; }
-  .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  .actions-compact { display: flex; gap: 3px; }
-  button {
-    background: rgba(148,163,184,0.12); color: var(--vscode-foreground);
-    border: 1px solid rgba(148,163,184,0.24); border-radius: 5px;
-    font-size: 10px; padding: 4px 4px; cursor: pointer; font-family: inherit;
-    transition: background 0.15s ease, border-color 0.15s ease; white-space: nowrap;
-  }
-  button:hover { background: rgba(56,189,248,0.18); border-color: rgba(56,189,248,0.45); }
-  button.active { background: rgba(0,245,212,0.18); border-color: rgba(0,245,212,0.55); color: #00F5D4; }
+  .quote-full { font-size: 11px; line-height: 1.45; font-style: italic; opacity: 0.9; cursor: pointer; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px; font-size: 10px; font-family: ui-monospace, monospace; opacity: 0.85; }
+  .meta-row b { color: var(--vscode-foreground); }
+
   .goal-input {
-    width: 100%; background: rgba(148,163,184,0.1); color: var(--vscode-foreground);
-    border: 1px solid rgba(148,163,184,0.25); border-radius: 5px; padding: 4px 6px;
+    width: 100%; background: rgba(148,163,184,0.08); color: var(--vscode-foreground);
+    border: 1px solid rgba(148,163,184,0.22); border-radius: 3px; padding: 4px 6px;
     font-size: 11px; font-family: inherit; outline: none;
   }
   .goal-input:focus { border-color: #38BDF8; }
   .repos { display: flex; flex-wrap: wrap; gap: 4px; }
   .repo-pill {
-    font-size: 9px; font-family: ui-monospace, monospace; padding: 2px 6px; border-radius: 4px;
-    background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.28); color: #7DD3FC;
+    font-size: 9px; font-family: ui-monospace, monospace; padding: 2px 5px; border-radius: 2px;
+    background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.25); color: #7DD3FC;
   }
-  .repo-pill.dirty { background: rgba(251,191,36,0.14); border-color: rgba(251,191,36,0.4); color: #FDE68A; }
-  .heatmap { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; align-items: end; }
-  .hm-col { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 8.5px; font-family: ui-monospace, monospace; opacity: 0.78; }
-  .hm-cell { width: 100%; height: 14px; border-radius: 3px; background: rgba(148,163,184,0.15); }
+  .repo-pill.dirty { background: rgba(251,191,36,0.12); border-color: rgba(251,191,36,0.35); color: #FDE68A; }
+  .heatmap { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .hm-col { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 8.5px; font-family: ui-monospace, monospace; opacity: 0.72; }
+  .hm-cell { width: 100%; height: 10px; border-radius: 2px; background: rgba(148,163,184,0.14); }
   .hm-cell.l1 { background: rgba(0,245,212,0.28); }
   .hm-cell.l2 { background: rgba(0,245,212,0.5); }
   .hm-cell.l3 { background: rgba(56,189,248,0.75); }
   .hm-cell.l4 { background: #00F5D4; }
-  .badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  .badge-item {
-    text-align: center; padding: 4px 2px; border-radius: 5px; font-size: 8.5px;
-    background: rgba(148,163,184,0.08); opacity: 0.38; filter: grayscale(1);
-    border: 1px solid transparent;
-  }
-  .badge-item.unlocked { opacity: 1; filter: none; border-color: rgba(0,245,212,0.35); background: rgba(0,245,212,0.08); }
-  .badge-item b { display: block; font-size: 13px; margin-bottom: 1px; }
-  .hud { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-family: ui-monospace, monospace; opacity: 0.9; gap: 4px; }
-  .quote-card { cursor: pointer; }
-  .quote { font-size: 11px; line-height: 1.4; font-style: italic; opacity: 0.92; }
-  .section-title { font-size: 9px; text-transform: uppercase; letter-spacing: 0.7px; opacity: 0.65; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
   .quest { display: flex; flex-direction: column; gap: 2px; font-size: 10px; }
   .quest-top { display: flex; justify-content: space-between; gap: 4px; }
-  .quest.done { opacity: 0.6; text-decoration: line-through; }
-  .qbar { height: 3px; border-radius: 2px; background: rgba(148,163,184,0.18); overflow: hidden; }
-  .qfill { height: 100%; background: #00F5D4; transition: width 0.35s ease; }
-  .quest.done .qfill { background: #34D399; }
-  .feed { display: flex; flex-direction: column; gap: 3px; font-size: 9.5px; font-family: ui-monospace, monospace; }
-  .feed-item { display: flex; gap: 6px; opacity: 0.84; line-height: 1.3; }
-  .feed-item .ts { opacity: 0.5; flex-shrink: 0; }
-  .two-col { display: ${isTab ? 'grid' : 'flex'}; ${isTab ? 'grid-template-columns: 1fr 1fr; gap: 8px;' : 'flex-direction: column; gap: 8px;'} }
-  .hidden { display: none; }
+  .quest.done { opacity: 0.55; text-decoration: line-through; }
+  .qbar { height: 2px; background: rgba(148,163,184,0.18); overflow: hidden; }
+  .qfill { height: 100%; background: #00F5D4; transition: width 0.3s ease; }
+  .badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .badge-item { text-align: center; padding: 4px 2px; border-radius: 3px; font-size: 8.5px; opacity: 0.34; filter: grayscale(1); border: 1px solid transparent; }
+  .badge-item.unlocked { opacity: 1; filter: none; border-color: rgba(0,245,212,0.35); background: rgba(0,245,212,0.06); }
+  .badge-item b { display: block; font-size: 12px; }
+  .feed { display: flex; flex-direction: column; gap: 2px; font-size: 9.5px; font-family: ui-monospace, monospace; }
+  .feed-item { display: flex; gap: 6px; opacity: 0.82; }
+  .feed-item .ts { opacity: 0.48; flex-shrink: 0; }
+  .nudge {
+    display: none; align-items: center; justify-content: space-between; gap: 6px;
+    background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35);
+    border-radius: 3px; padding: 5px 8px; font-size: 10px;
+  }
+  .nudge.show { display: flex; }
+  button.flat-btn {
+    background: rgba(148,163,184,0.12); color: var(--vscode-foreground);
+    border: 1px solid rgba(148,163,184,0.25); border-radius: 3px;
+    font-size: 10px; padding: 3px 8px; cursor: pointer; font-family: inherit;
+  }
+  button.flat-btn:hover { background: rgba(56,189,248,0.18); }
+
+  /* 4-Mode Auto-Adapting Container Layout (driven by ResizeObserver data-layout + @container CSS) */
+  body[data-layout="compact"] .hud-zone,
+  body[data-layout="compact"] .only-full { display: none; }
+  body[data-layout="compact"] .min-status { display: flex; }
+
+  body[data-layout="tall"] .min-status,
+  body[data-layout="tall"] .only-full { display: none; }
+  body[data-layout="tall"] .hud-zone { display: flex; }
+
+  body[data-layout="wide"] .layout {
+    flex-direction: row; align-items: stretch; gap: 10px; padding: 6px 8px; height: 100%; overflow: hidden;
+  }
+  body[data-layout="wide"] .stage-col {
+    flex: 0 0 auto; height: 100%; max-height: calc(100vh - 14px);
+    aspect-ratio: 16 / 10; display: flex; flex-direction: column;
+  }
+  body[data-layout="wide"] .stage { flex: 1; aspect-ratio: 16 / 10; border-radius: 4px; }
+  body[data-layout="wide"] .min-status,
+  body[data-layout="wide"] .only-full { display: none; }
+  body[data-layout="wide"] .hud-zone {
+    flex: 1; min-width: 0; overflow-y: auto; padding: 0;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start;
+  }
+  body[data-layout="wide"] .hud-block { border-top: none; padding-top: 0; }
+  body[data-layout="wide"] .wide-span { grid-column: 1 / -1; }
+
+  body[data-layout="full"] .layout { max-width: 820px; margin: 0 auto; padding: 14px 16px; gap: 10px; }
+  body[data-layout="full"] .stage { border-radius: 6px; border: 1px solid var(--vscode-widget-border, rgba(148,163,184,0.24)); }
+  body[data-layout="full"] .min-status { display: none; }
+  body[data-layout="full"] .hud-zone { padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  body[data-layout="full"] .hud-block { border-top: 1px solid var(--vscode-widget-border, rgba(148,163,184,0.18)); padding-top: 8px; }
+  body[data-layout="full"] .full-span { grid-column: 1 / -1; }
+
+  /* CSS @container fallback for smooth progressive sizing */
+  @container studio (max-width: 379px) and (max-height: 259px) {
+    .hud-zone, .only-full { display: none !important; }
+    .min-status { display: flex !important; }
+  }
+  @container studio (min-width: 380px) and (max-height: 360px) {
+    .layout { flex-direction: row !important; align-items: stretch; gap: 10px; padding: 6px 8px; height: 100%; }
+    .stage-col { flex: 0 0 auto; height: 100%; aspect-ratio: 16 / 10; }
+    .hud-zone { flex: 1; display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; overflow-y: auto; padding: 0; }
+  }
+
+  /* Pixel-Art Wardrobe Modal */
+  .wardrobe-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 40;
+    background: rgba(5, 8, 20, 0.72); align-items: center; justify-content: center; padding: 10px;
+  }
+  .wardrobe-backdrop.open { display: flex; }
+  .wardrobe {
+    width: 100%; max-width: 340px; max-height: 92vh; overflow-y: auto;
+    background: var(--vscode-editorWidget-background, #111827);
+    border: 1px solid var(--vscode-widget-border, rgba(148,163,184,0.35));
+    border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    font-size: 10px;
+  }
+  .wardrobe-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; }
+  .w-group { display: flex; flex-direction: column; gap: 4px; }
+  .w-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.6px; opacity: 0.65; }
+  .w-row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .w-pill {
+    background: rgba(148,163,184,0.1); color: var(--vscode-foreground);
+    border: 1px solid rgba(148,163,184,0.22); border-radius: 3px;
+    padding: 3px 7px; font-size: 9.5px; cursor: pointer; font-family: ui-monospace, monospace;
+    text-transform: capitalize;
+  }
+  .w-pill:hover { border-color: #38BDF8; }
+  .w-pill.active { background: rgba(0,245,212,0.18); border-color: #00F5D4; color: #00F5D4; }
+  .w-swatch {
+    width: 18px; height: 18px; border-radius: 3px; border: 2px solid transparent; cursor: pointer; padding: 0;
+  }
+  .w-swatch.active { border-color: #00F5D4; transform: scale(1.08); }
+  .w-divider { height: 1px; background: rgba(148,163,184,0.18); margin: 2px 0; }
+  .hidden { display: none !important; }
 </style>
 </head>
-<body data-mode="${mode}">
-  <div class="wrap">
-    <div class="stage" id="stage" title="Click avatar (high-five), Mochi (pet), mug (refill), or lamp (palette)">
-      <canvas id="scene" width="200" height="125"></canvas>
-      <div class="chip mood-chip" id="moodChip">IDLE</div>
-      <div class="chip toast" id="toast"></div>
-      <div class="game-badge" id="gameBadge"><span id="gameScore">BUGS 0</span><span id="gameTime">20s</span></div>
-    </div>
-
-    ${isTab ? `
-    <div class="nudge" id="eyeNudge">
-      <span>20-20-20 eye break — look far away 20s</span>
-      <button id="btnEyeDone">Done +10 XP</button>
-    </div>
-
-    <div class="card">
-      <div class="row">
-        <div>
-          <div class="rank" id="rankTitle">Lv.1 Pixel Apprentice</div>
-          <div class="sub" id="xpMeta">0 XP · 40 to next · 0d streak</div>
+<body data-mode="${mode}" data-layout="${isTab ? 'full' : 'compact'}">
+  <div class="shell" id="shell">
+    <div class="layout">
+      <div class="stage-col">
+        <div class="stage" id="stage">
+          <canvas id="scene" width="320" height="200"></canvas>
+          <div class="chip mood-chip" id="moodChip">IDLE</div>
+          <div class="chip toast" id="toast"></div>
+          <div class="game-badge" id="gameBadge"><span id="gameScore">BUGS 0</span><span id="gameTime">20s</span></div>
+        </div>
+        <div class="xpbar"><div class="xpfill" id="xpfill"></div></div>
+        <div class="min-status">
+          <span id="stats">LV 1 · WPM 0</span>
+          <span class="mini-q" id="miniQuote" title="Click for next quote"></span>
         </div>
       </div>
-      <div class="xpbar"><div class="xpfill" id="xpfill"></div></div>
-      <div class="kpi-grid">
-        <div class="kpi"><b id="kWpm">0</b><span>WPM</span></div>
-        <div class="kpi"><b id="kErr">0</b><span>ERRORS</span></div>
-        <div class="kpi"><b id="kDirty">0</b><span>DIRTY</span></div>
-        <div class="kpi"><b id="kCoffee">1</b><span>COFFEE</span></div>
-      </div>
-      <input class="goal-input" id="goalInput" type="text" maxlength="80" placeholder="Today's #1 ship goal..." />
-    </div>
 
-    <div class="card quote-card" id="quoteRow" title="Click for another fresh quote">
-      <div class="section-title"><span>Dispatch</span><span id="quoteMood">IDLE</span></div>
-      <div class="quote" id="quote"></div>
-    </div>
+      <div class="hud-zone">
+        <div class="nudge full-span wide-span" id="eyeNudge">
+          <span>20-20-20 eye break — look far away 20s</span>
+          <button class="flat-btn" id="btnEyeDone" type="button">Done +10 XP</button>
+        </div>
 
-    <div class="two-col">
-      <div class="card">
-        <div class="section-title"><span>Git Radar</span><span id="repoCount">0 repos</span></div>
-        <div class="repos" id="repos"><span class="sub">Scanning workspace...</span></div>
-      </div>
-      <div class="card">
-        <div class="section-title"><span>7-Day XP</span><span id="streakLabel">0d streak</span></div>
-        <div class="heatmap" id="heatmap"></div>
-      </div>
-    </div>
+        <div class="hud-block">
+          <div class="sec-head"><span>Status</span><span id="streakLabel">0d streak</span></div>
+          <div class="rank-line"><b id="rankTitle">Lv.1 Pixel Apprentice</b><span class="sub" id="xpMeta">0 XP</span></div>
+          <div class="meta-row">
+            <span><b id="kWpm">0</b> WPM</span>
+            <span><b id="kErr">0</b> ERR</span>
+            <span><b id="kDirty">0</b> DIRTY</span>
+            <span><b id="kCoffee">1</b> ☕</span>
+          </div>
+          <input class="goal-input" id="goalInput" type="text" maxlength="80" placeholder="Today's #1 ship goal..." />
+        </div>
 
-    <div class="two-col">
-      <div class="card">
-        <div class="section-title"><span>Session Quests</span><span id="questCount">0/6</span></div>
-        <div id="quests" style="display:flex;flex-direction:column;gap:5px;"></div>
-      </div>
-      <div class="card">
-        <div class="section-title"><span>Trophies</span><span id="badgeCount">0/8</span></div>
-        <div class="badges" id="badges"></div>
-      </div>
-    </div>
+        <div class="hud-block">
+          <div class="sec-head"><span>Dispatch</span><span id="quoteMood">IDLE</span></div>
+          <div class="quote-full" id="quote" title="Click for another quote"></div>
+        </div>
 
-    <div class="card">
-      <div class="section-title"><span>Activity</span><span id="slayStat">0 fixed · 0 commits</span></div>
-      <div class="feed" id="feed"></div>
+        <div class="hud-block">
+          <div class="sec-head"><span>Session Quests</span><span id="questCount">0/6</span></div>
+          <div id="quests" style="display:flex;flex-direction:column;gap:5px;"></div>
+        </div>
+
+        <div class="hud-block">
+          <div class="sec-head"><span>7-Day XP</span><span id="repoCount">0 repos</span></div>
+          <div class="heatmap" id="heatmap"></div>
+          <div class="repos" id="repos"></div>
+        </div>
+
+        <div class="hud-block only-full">
+          <div class="sec-head"><span>Trophies</span><span id="badgeCount">0/8</span></div>
+          <div class="badges" id="badges"></div>
+        </div>
+
+        <div class="hud-block only-full">
+          <div class="sec-head"><span>Activity</span><span id="slayStat">0 fixed · 0 commits</span></div>
+          <div class="feed" id="feed"></div>
+        </div>
+      </div>
     </div>
-    ` : `
-    <div class="xpbar" style="height:2px;border-radius:0;"><div class="xpfill" id="xpfill"></div></div>
-    <div class="hud" style="padding:2px 2px 0;">
-      <span id="stats" style="font-size:9.5px;opacity:0.78;">WPM 0 · LV 1</span>
-      <span id="quote" title="Click for next quote" style="font-size:9.5px;font-style:italic;opacity:0.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;max-width:58%;text-align:right;"></span>
-    </div>
-    `}
   </div>
+
+  <!-- Pixel-Art Wardrobe Modal (decoupled Character vs Room Theme / Weather) -->
+  <div class="wardrobe-backdrop" id="wardrobeModal" role="dialog" aria-modal="true" aria-label="Character Wardrobe">
+    <div class="wardrobe">
+      <div class="wardrobe-head">
+        <span>WARDROBE &amp; ROOM</span>
+        <button class="flat-btn" id="btnCloseWardrobe" type="button">Done</button>
+      </div>
+      <div class="w-group">
+        <div class="w-label">Character Preset</div>
+        <div class="w-row">
+          <button type="button" class="w-pill" data-preset="default">Default Dev</button>
+          <button type="button" class="w-pill" data-preset="spiderman">Spider-Man</button>
+          <button type="button" class="w-pill" data-preset="superman">Superman</button>
+          <button type="button" class="w-pill" data-preset="batman">Batman</button>
+          <button type="button" class="w-pill" data-preset="custom">Custom</button>
+        </div>
+      </div>
+      <div id="customFields" class="w-group" style="gap:6px;">
+        <div class="w-group"><div class="w-label">Hair Style</div><div class="w-row">${hairStyleOpts}</div></div>
+        <div class="w-group"><div class="w-label">Hair Color</div><div class="w-row">${hairColorOpts}</div></div>
+        <div class="w-group"><div class="w-label">Skin Tone</div><div class="w-row">${skinOpts}</div></div>
+        <div class="w-group"><div class="w-label">Outfit</div><div class="w-row">${outfitOpts}</div></div>
+        <div class="w-group"><div class="w-label">Accessory</div><div class="w-row">${accOpts}</div></div>
+      </div>
+      <div class="w-divider"></div>
+      <div class="w-group">
+        <div class="w-label">Room Theme (never changes character)</div>
+        <div class="w-row">${themeOpts}</div>
+      </div>
+      <div class="w-group">
+        <div class="w-label">Window Weather</div>
+        <div class="w-row">${weatherOpts}</div>
+      </div>
+    </div>
+  </div>
+
   <script nonce="${nonce}" src="${escapeHtml(audioUri.toString())}"></script>
   <script nonce="${nonce}" src="${escapeHtml(scriptUri.toString())}"></script>
 </body>
@@ -459,81 +601,80 @@ class DevDioramaController {
     return quests;
   }
 
-  handleMessage(msg) {
-    if (!msg || !msg.type) return;
-    if (msg.type === 'nextQuote') {
-      this.rotateQuote(this.lastMood, true);
-      this.pushState('✨ New dispatch');
-    } else if (msg.type === 'cycleTheme') {
-      this.cycleTheme();
-    } else if (msg.type === 'cycleAvatar') {
-      this.cycleAvatar();
-    } else if (msg.type === 'toggleMotion') {
-      this.toggleMotion();
-    } else if (msg.type === 'toggleFocus') {
-      this.toggleFocus();
-    } else if (msg.type === 'openTab') {
-      this.openEditorTab();
-    } else if (msg.type === 'setGoal') {
-      const val = String(msg.value || '').trim().slice(0, 80);
-      this.dailyGoal = val;
-      this.dailyGoalDate = dayKey(Date.now());
-      this.context.globalState.update('devdiorama.dailyGoal', val);
-      this.context.globalState.update('devdiorama.dailyGoalDate', this.dailyGoalDate);
-      if (val) this.logEvent('Updated ship goal', 0);
-      this.pushState(val ? '🎯 Goal pinned!' : '');
-    } else if (msg.type === 'eyeDone') {
-      this.eyeReminder = false;
-      this.lastEyeNudge = Date.now();
-      this.addXp(10);
-      this.logEvent('20-20-20 eye break', 10);
-      this.pushState('👀 Eyes refreshed +10 XP');
-    } else if (msg.type === 'brewCoffee') {
-      this.coffees++;
-      this.context.globalState.update('devdiorama.coffees', this.coffees);
-      this.addXp(2);
-      this.logEvent('Brewed coffee', 2);
-      this.pushState('☕ Fresh brew!');
-    } else if (msg.type === 'petCat') {
-      this.pets++;
-      this.context.globalState.update('devdiorama.pets', this.pets);
-      this.addXp(1);
-      this.logEvent('Petted Mochi', 1);
-      this.pushState('♥ Purr~');
-    } else if (msg.type === 'highFive') {
-      this.rotateQuote(this.lastMood, true);
-      this.addXp(2);
-      this.logEvent('High-fived avatar', 2);
-      this.pushState('✋ Nice flow!');
-    } else if (msg.type === 'bugHit') {
-      this.miniBugs++;
-      this.sessionMiniBugs++;
-      this.context.globalState.update('devdiorama.miniBugs', this.miniBugs);
-      this.addXp(3);
-      this.pushState('+3 XP zap!');
-    } else if (msg.type === 'gameDone') {
-      const score = Number(msg.score) || 0;
-      this.logEvent(`Mini-game: ${score} zapped`, 0);
-      this.pushState(`🕹 Scored ${score}!`);
-    } else if (msg.type === 'ready') {
-      this.pushState();
+  broadcast(message) {
+    for (const host of this.views.keys()) {
+      host.webview.postMessage(message);
     }
   }
 
-  async cycleTheme() {
-    const cfg = vscode.workspace.getConfiguration('devdiorama');
-    const updated = nextTheme(cfg.get('theme', 'tokyo-midnight'));
-    await cfg.update('theme', updated, vscode.ConfigurationTarget.Global);
-    this.logEvent(`Theme -> ${updated}`, 0);
-    this.pushState(updated);
+  onCursorSelection(ev) {
+    if (!ev || !ev.textEditor || !ev.selections || !ev.selections[0] || this.views.size === 0) return;
+    const editor = ev.textEditor;
+    const pos = ev.selections[0].active;
+    const vr = editor.visibleRanges && editor.visibleRanges[0];
+    const startLine = vr ? vr.start.line : Math.max(0, pos.line - 20);
+    const endLine = vr ? Math.max(startLine + 1, vr.end.line) : startLine + 40;
+    const norm = normalizeCursor(pos.line, pos.character, startLine, endLine, 100);
+    this.pendingCursor = norm;
+    const now = Date.now();
+    const elapsed = now - this.lastCursorPostAt;
+    if (elapsed >= 30) {
+      this.lastCursorPostAt = now;
+      this.broadcast({ type: 'cursorMove', nx: norm.nx, ny: norm.ny });
+      this.pendingCursor = null;
+    } else if (!this.cursorTimer) {
+      this.cursorTimer = setTimeout(() => {
+        this.cursorTimer = null;
+        if (this.pendingCursor) {
+          this.lastCursorPostAt = Date.now();
+          this.broadcast({ type: 'cursorMove', nx: this.pendingCursor.nx, ny: this.pendingCursor.ny });
+          this.pendingCursor = null;
+        }
+      }, 30 - elapsed);
+    }
   }
 
-  async cycleAvatar() {
-    const cfg = vscode.workspace.getConfiguration('devdiorama');
-    const updated = nextAvatar(cfg.get('avatar', 'coder'));
-    await cfg.update('avatar', updated, vscode.ConfigurationTarget.Global);
-    this.logEvent(`Avatar -> ${updated}`, 0);
-    this.pushState(`Avatar: ${updated}`);
+  setRoomTheme(theme) {
+    if (!THEMES.includes(theme)) return;
+    this.roomTheme = theme;
+    this.context.globalState.update('devdiorama.roomTheme', theme);
+    this.logEvent(`Room -> ${theme}`, 0);
+    this.pushState(theme);
+  }
+
+  setWeather(weather) {
+    if (!WEATHERS.includes(weather)) return;
+    this.weather = weather;
+    this.context.globalState.update('devdiorama.weather', weather);
+    this.logEvent(`Weather -> ${weather}`, 0);
+    this.pushState(`Weather: ${weather}`);
+  }
+
+  setCharacter(charRaw) {
+    this.character = sanitizeCharacter(charRaw);
+    this.context.globalState.update('devdiorama.character', this.character);
+    this.pushState(`Style: ${this.character.preset}`);
+  }
+
+  cycleTheme() {
+    this.setRoomTheme(nextTheme(this.roomTheme));
+  }
+
+  cycleWeather() {
+    this.setWeather(nextWeather(this.weather));
+  }
+
+  toggleLamp() {
+    this.lampOn = !this.lampOn;
+    this.context.globalState.update('devdiorama.lampOn', this.lampOn);
+    this.pushState(this.lampOn ? 'Lamp on' : 'Lamp dim');
+  }
+
+  cycleAvatar() {
+    const order = ['default', 'spiderman', 'superman', 'batman'];
+    const idx = order.indexOf(this.character.preset);
+    const nextPreset = order[(idx + 1) % order.length];
+    this.setCharacter({ preset: nextPreset });
   }
 
   async toggleMotion() {
@@ -553,9 +694,80 @@ class DevDioramaController {
       this.focusEndAt = now + 25 * 60 * 1000;
       this.rotateQuote('focus', true);
       this.logEvent('Started 25m Focus', 0);
-      this.pushState('🎯 25m Focus!');
+      this.pushState('25m Focus');
     }
     this.updateStatusBar();
+  }
+
+  handleMessage(msg) {
+    if (!msg || !msg.type) return;
+    if (msg.type === 'nextQuote') {
+      this.rotateQuote(this.lastMood, true);
+      this.pushState('New dispatch');
+    } else if (msg.type === 'cycleTheme') {
+      this.cycleTheme();
+    } else if (msg.type === 'setRoomTheme') {
+      this.setRoomTheme(msg.theme);
+    } else if (msg.type === 'cycleWeather') {
+      this.cycleWeather();
+    } else if (msg.type === 'setWeather') {
+      this.setWeather(msg.weather);
+    } else if (msg.type === 'toggleLamp') {
+      this.toggleLamp();
+    } else if (msg.type === 'setCharacter') {
+      this.setCharacter(msg.character);
+    } else if (msg.type === 'cycleAvatar') {
+      this.cycleAvatar();
+    } else if (msg.type === 'toggleMotion') {
+      this.toggleMotion();
+    } else if (msg.type === 'toggleFocus') {
+      this.toggleFocus();
+    } else if (msg.type === 'openTab') {
+      this.openEditorTab();
+    } else if (msg.type === 'setGoal') {
+      const val = String(msg.value || '').trim().slice(0, 80);
+      this.dailyGoal = val;
+      this.dailyGoalDate = dayKey(Date.now());
+      this.context.globalState.update('devdiorama.dailyGoal', val);
+      this.context.globalState.update('devdiorama.dailyGoalDate', this.dailyGoalDate);
+      if (val) this.logEvent('Updated ship goal', 0);
+      this.pushState(val ? 'Goal pinned' : '');
+    } else if (msg.type === 'eyeDone') {
+      this.eyeReminder = false;
+      this.lastEyeNudge = Date.now();
+      this.addXp(10);
+      this.logEvent('20-20-20 eye break', 10);
+      this.pushState('Eyes refreshed +10 XP');
+    } else if (msg.type === 'brewCoffee' || msg.type === 'sipCoffee') {
+      this.coffees++;
+      this.context.globalState.update('devdiorama.coffees', this.coffees);
+      this.addXp(2);
+      this.logEvent(msg.type === 'sipCoffee' ? 'Coffee sip' : 'Brewed coffee', 2);
+      this.pushState('+2 XP sip');
+    } else if (msg.type === 'petCat') {
+      this.pets++;
+      this.context.globalState.update('devdiorama.pets', this.pets);
+      this.addXp(1);
+      this.logEvent('Petted Mochi', 1);
+      this.pushState('Purr');
+    } else if (msg.type === 'highFive') {
+      this.rotateQuote(this.lastMood, true);
+      this.addXp(2);
+      this.logEvent('High-fived avatar', 2);
+      this.pushState('Nice flow');
+    } else if (msg.type === 'bugHit') {
+      this.miniBugs++;
+      this.sessionMiniBugs++;
+      this.context.globalState.update('devdiorama.miniBugs', this.miniBugs);
+      this.addXp(3);
+      this.pushState('+3 XP zap');
+    } else if (msg.type === 'gameDone') {
+      const score = Number(msg.score) || 0;
+      this.logEvent(`Mini-game: ${score} zapped`, 0);
+      this.pushState(`Scored ${score}`);
+    } else if (msg.type === 'ready') {
+      this.pushState();
+    }
   }
 
   onTextChanged(ev) {
@@ -585,7 +797,7 @@ class DevDioramaController {
     this.addXp(5);
     const name = doc && doc.fileName ? path.basename(doc.fileName) : 'file';
     this.logEvent(`Saved ${name}`, 5);
-    this.pushState('💾 Saved +5 XP');
+    this.pushState('Saved +5 XP');
   }
 
   onDiagnosticsChanged() {
@@ -602,7 +814,7 @@ class DevDioramaController {
       this.addXp(tr.xpGain);
       this.rotateQuote('bugSlayed', true);
       this.logEvent('BUG SLAYED!', tr.xpGain);
-      this.pushState(`⚔ BUG SLAYED +${tr.xpGain} XP`);
+      this.pushState(`BUG SLAYED +${tr.xpGain} XP`);
       return;
     }
     if (tr.xpGain) this.addXp(tr.xpGain);
@@ -615,9 +827,7 @@ class DevDioramaController {
     let committedRepo = '';
     for (const info of infos) {
       const prevSha = this.repoShas.get(info.path);
-      if (prevSha && info.sha && prevSha !== info.sha) {
-        committedRepo = info.name;
-      }
+      if (prevSha && info.sha && prevSha !== info.sha) committedRepo = info.name;
       if (info.sha) this.repoShas.set(info.path, info.sha);
     }
     this.repos = infos;
@@ -629,7 +839,7 @@ class DevDioramaController {
       this.addXp(30);
       this.rotateQuote('commit', true);
       this.logEvent(`Committed in ${committedRepo}`, 30);
-      this.pushState(`🚀 COMMIT +30 XP`);
+      this.pushState('COMMIT +30 XP');
       return;
     }
     this.updateStatusBar();
@@ -649,8 +859,8 @@ class DevDioramaController {
       this.sessionFocusDone++;
       this.context.globalState.update('devdiorama.focusDone', this.focusDone);
       this.addXp(40);
-      this.logEvent('Focus sprint done!', 40);
-      toast = '🏆 Sprint done +40 XP!';
+      this.logEvent('Focus sprint done', 40);
+      toast = 'Sprint done +40 XP';
     }
 
     if (cfg.eyeCareMinutes > 0 && now - this.lastEyeNudge >= cfg.eyeCareMinutes * 60000) {
@@ -698,8 +908,10 @@ class DevDioramaController {
       timeBucket: pickTimeBucket(hour),
       hour,
       minute,
-      theme: cfg.theme,
-      avatar: cfg.avatar,
+      roomTheme: this.roomTheme,
+      weather: this.weather,
+      lampOn: this.lampOn,
+      character: this.character,
       reducedMotion: cfg.reducedMotion,
       showQuotes: cfg.showQuotes,
       wpm,
@@ -732,10 +944,7 @@ class DevDioramaController {
   pushState(toast = '') {
     this.updateStatusBar();
     if (this.views.size === 0) return;
-    const snapshot = this.buildSnapshot(toast);
-    for (const host of this.views.keys()) {
-      host.webview.postMessage({ type: 'state', payload: snapshot });
-    }
+    this.broadcast({ type: 'state', payload: this.buildSnapshot(toast) });
   }
 }
 
@@ -776,7 +985,9 @@ function activate(context) {
       setTimeout(() => vscode.commands.executeCommand(map[picked.id]), 150);
     }),
     vscode.commands.registerCommand('devdiorama.openTab', () => ctrl.openEditorTab()),
+    vscode.commands.registerCommand('devdiorama.openWardrobe', () => ctrl.broadcast({ type: 'openWardrobe' })),
     vscode.commands.registerCommand('devdiorama.cycleTheme', () => ctrl.cycleTheme()),
+    vscode.commands.registerCommand('devdiorama.cycleWeather', () => ctrl.cycleWeather()),
     vscode.commands.registerCommand('devdiorama.cycleAvatar', () => ctrl.cycleAvatar()),
     vscode.commands.registerCommand('devdiorama.nextQuote', () => {
       ctrl.rotateQuote(ctrl.lastMood, true);
@@ -784,18 +995,15 @@ function activate(context) {
     }),
     vscode.commands.registerCommand('devdiorama.toggleMotion', () => ctrl.toggleMotion()),
     vscode.commands.registerCommand('devdiorama.toggleFocus', () => ctrl.toggleFocus()),
-    vscode.commands.registerCommand('devdiorama.startGame', () => {
-      for (const host of ctrl.views.keys()) host.webview.postMessage({ type: 'startGame' });
-    }),
-    vscode.commands.registerCommand('devdiorama.cycleAudio', () => {
-      for (const host of ctrl.views.keys()) host.webview.postMessage({ type: 'cycleAudio' });
-    }),
+    vscode.commands.registerCommand('devdiorama.startGame', () => ctrl.broadcast({ type: 'startGame' })),
+    vscode.commands.registerCommand('devdiorama.cycleAudio', () => ctrl.broadcast({ type: 'cycleAudio' })),
     vscode.commands.registerCommand('devdiorama.refillCoffee', () => {
       ctrl.coffees++;
       ctrl.context.globalState.update('devdiorama.coffees', ctrl.coffees);
       ctrl.addXp(2);
       ctrl.logEvent('Brewed coffee', 2);
-      ctrl.pushState('Fresh brew');
+      ctrl.broadcast({ type: 'sipCoffee' });
+      ctrl.pushState('+2 XP sip');
     }),
     vscode.commands.registerCommand('devdiorama.petCat', () => {
       ctrl.pets++;
@@ -804,6 +1012,7 @@ function activate(context) {
       ctrl.logEvent('Petted Mochi', 1);
       ctrl.pushState('Purr');
     }),
+    vscode.window.onDidChangeTextEditorSelection((e) => ctrl.onCursorSelection(e)),
     vscode.workspace.onDidChangeTextDocument((e) => {
       if (e.document.uri.scheme === 'file') ctrl.onTextChanged(e);
     }),
@@ -813,7 +1022,7 @@ function activate(context) {
     vscode.debug.onDidStartDebugSession(() => {
       ctrl.debugging = true;
       ctrl.logEvent('Debug started', 0);
-      ctrl.pushState('🔍 Debug mode!');
+      ctrl.pushState('Debug mode');
     }),
     vscode.debug.onDidTerminateDebugSession(() => {
       ctrl.debugging = false;
@@ -837,6 +1046,7 @@ function activate(context) {
     dispose: () => {
       clearInterval(gitTimer);
       clearInterval(tickTimer);
+      if (ctrl.cursorTimer) clearTimeout(ctrl.cursorTimer);
     },
   });
 }

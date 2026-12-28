@@ -2,7 +2,7 @@
   "name": "devdiorama",
   "displayName": "DevDiorama — Pixel Studio",
   "description": "Animated 200x125 anime rooftop studio for VS Code, Antigravity, Cursor, Windsurf & Kiro. Multi-repo Git radar, commit fireworks, 7-day heatmap, Focus sprint, offline WebAudio rain/lo-fi synth, 3 avatars, achievements, daily goal, bug-zap mini-game & 80+ non-repeating quotes — 0 deps, 100% offline.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "publisher": "abofficial",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -99,7 +99,9 @@
       { "command": "devdiorama.startGame", "title": "Start Bug Zap Mini-Game", "category": "DevDiorama", "icon": "$(bug)" },
       { "command": "devdiorama.cycleAudio", "title": "Cycle Rain / Lo-Fi Audio", "category": "DevDiorama", "icon": "$(unmute)" },
       { "command": "devdiorama.cycleAvatar", "title": "Switch Pixel Avatar", "category": "DevDiorama", "icon": "$(account)" },
-      { "command": "devdiorama.cycleTheme", "title": "Cycle Studio Palette", "category": "DevDiorama", "icon": "$(color-mode)" },
+      { "command": "devdiorama.cycleTheme", "title": "Cycle Room Theme", "category": "DevDiorama", "icon": "$(color-mode)" },
+      { "command": "devdiorama.cycleWeather", "title": "Cycle Window Weather", "category": "DevDiorama", "icon": "$(cloud)" },
+      { "command": "devdiorama.openWardrobe", "title": "Open Character Wardrobe", "category": "DevDiorama", "icon": "$(account)" },
       { "command": "devdiorama.refillCoffee", "title": "Refill Coffee", "category": "DevDiorama", "icon": "$(coffee)" },
       { "command": "devdiorama.petCat", "title": "Pet Mochi", "category": "DevDiorama", "icon": "$(heart)" },
       { "command": "devdiorama.nextQuote", "title": "Next Dev Quote", "category": "DevDiorama", "icon": "$(comment)" },
@@ -111,13 +113,15 @@
         { "command": "devdiorama.startGame", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "navigation@2" },
         { "command": "devdiorama.cycleAudio", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "navigation@3" },
         { "command": "devdiorama.cycleAvatar", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "navigation@4" },
-        { "command": "devdiorama.cycleTheme", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "navigation@5" },
-        { "command": "devdiorama.openTab", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "navigation@6" },
-        { "command": "devdiorama.movePosition", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "1_actions@1" },
-        { "command": "devdiorama.refillCoffee", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "1_actions@2" },
-        { "command": "devdiorama.petCat", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "1_actions@3" },
-        { "command": "devdiorama.nextQuote", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "1_actions@4" },
-        { "command": "devdiorama.toggleMotion", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "1_actions@5" }
+        { "command": "devdiorama.cycleWeather", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "navigation@5" },
+        { "command": "devdiorama.cycleTheme", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "navigation@6" },
+        { "command": "devdiorama.openTab", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "navigation@7" },
+        { "command": "devdiorama.openWardrobe", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "1_actions@1" },
+        { "command": "devdiorama.movePosition", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "1_actions@2" },
+        { "command": "devdiorama.refillCoffee", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "1_actions@3" },
+        { "command": "devdiorama.petCat", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "1_actions@4" },
+        { "command": "devdiorama.nextQuote", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "1_actions@5" },
+        { "command": "devdiorama.toggleMotion", "when": "view == devdiorama.explorerView || view == devdiorama.scmView || view == devdiorama.panelView || view == devdiorama.sidebarView", "group": "1_actions@6" }
       ]
     },
     "configuration": {

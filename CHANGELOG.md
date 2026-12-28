@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+- **4-Mode Auto-Adapting Container Layout (`@container` + `ResizeObserver`):** `compact` (canvas + status), `tall` (canvas + stacked XP/status/quests/heatmap/full quote), `wide` (pinned `16:10` canvas left + 2-column HUD right for Terminal/Bottom Panel), and `full` (Editor Tab).
+- **2× Pixel Density (`320×200`):** Crisp integer-friendly scaling with `ctx.imageSmoothingEnabled = false` and `image-rendering: pixelated`.
+- **Decoupled Room Theme, Weather & Lighting:** Stored separately in `context.globalState` (`roomTheme`, `weather`, `lampOn`, `character`). Window supports 5 live weather modes (`starry`, `rain` + lightning, `snow`, `sunny` clouds, cyber-`sunset`).
+- **IDE-Wide Eye & Active Cursor Tracking:** Throttled 30ms `onDidChangeTextEditorSelection` normalized against `editor.visibleRanges` (`0..1`), smooth mouse + cursor pupil tracking, and natural periodic blinking.
+- **Superhero Presets & Modular Paper-Doll Wardrobe:** Layered sprite compositor (cape → head/body → outfit/suit → hair/mask/cowl → dynamic eyes/lenses → accessories → hands/mug) with `Default Dev`, `Spider-Man`, `Superman`, `Batman`, and `Custom` Wardrobe modal.
+- **Interactive Room Props:** Hover cursors + tooltips + hitboxes for Window (cycle weather), Desk Lamp (toggle glow), Coffee Mug (sip/steam animation + `+2 XP`), Mochi the Cat (pet), and Character (open Wardrobe).
+
 ## 0.5.0
 - Moved default location inside **Explorer** (no extra Activity Bar icon clutter by default).
 - Added `devdiorama.position` setting + **`Move Position…`** QuickPick command so users can place Pixel Studio in **Explorer**, **Source Control**, **Bottom Panel (Terminal area)**, **Dedicated Activity Bar Tab**, or **Full Editor Tab**.

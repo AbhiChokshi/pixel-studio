@@ -6,10 +6,18 @@ const require = createRequire(import.meta.url);
 const { QUOTES } = require('../src/quotes.js');
 const {
   THEMES,
+  WEATHERS,
   AVATARS,
+  CHARACTER_PRESETS,
+  DEFAULT_CHARACTER,
   levelFromXp,
   nextTheme,
+  nextWeather,
   nextAvatar,
+  nextCharacterPreset,
+  sanitizeCharacter,
+  normalizeCursor,
+  classifyContainerMode,
   computeWpm,
   pickTimeBucket,
   determineMood,
@@ -142,4 +150,31 @@ test('buildQuests, evaluateAchievements, formatClock, time buckets, and post-it 
   assert.equal(pickTimeBucket(23), 'night');
   assert.equal(capPostIts(-2), 0);
   assert.equal(capPostIts(15), 6);
+});
+
+test('decoupled weather, character presets, cursor normalization, and container layout modes', () => {
+  let w = WEATHERS[0];
+  const seenW = new Set([w]);
+  for (let i = 0; i < WEATHERS.length; i++) seenW.add((w = nextWeather(w)));
+  assert.equal(seenW.size, 5);
+
+  let p = CHARACTER_PRESETS[0];
+  const seenP = new Set([p]);
+  for (let i = 0; i < CHARACTER_PRESETS.length; i++) seenP.add((p = nextCharacterPreset(p)));
+  assert.equal(seenP.size, 5);
+
+  assert.equal(sanitizeCharacter({ preset: 'spiderman', outfit: 'hoodie' }).outfit, 'spider');
+  assert.equal(sanitizeCharacter({ preset: 'batman' }).outfit, 'bat');
+  assert.equal(sanitizeCharacter({ preset: 'superman' }).hairStyle, 'curl');
+  const custom = sanitizeCharacter({ preset: 'custom', hairStyle: 'bob', hairColor: '#EC4899', skinTone: '#C68642', outfit: 'jacket', accessory: 'glasses' });
+  assert.deepEqual(custom, { preset: 'custom', hairStyle: 'bob', hairColor: '#EC4899', skinTone: '#C68642', outfit: 'jacket', accessory: 'glasses' });
+  assert.equal(sanitizeCharacter({ preset: 'custom', hairColor: 'javascript:alert(1)' }).hairColor, DEFAULT_CHARACTER.hairColor);
+
+  assert.deepEqual(normalizeCursor(15, 50, 10, 20, 100), { nx: 0.5, ny: 0.5 });
+  assert.deepEqual(normalizeCursor(-5, 999, 10, 20, 100), { nx: 1, ny: 0 });
+
+  assert.equal(classifyContainerMode(240, 180, false), 'compact');
+  assert.equal(classifyContainerMode(260, 500, false), 'tall');
+  assert.equal(classifyContainerMode(680, 240, false), 'wide');
+  assert.equal(classifyContainerMode(900, 700, true), 'full');
 });
