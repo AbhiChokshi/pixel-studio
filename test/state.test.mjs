@@ -24,6 +24,7 @@ const {
   sanitizeDeskFont,
   sanitizeDeskStyle,
   sanitizeDeskSize,
+  shouldIgnoreSave,
   normalizeCursor,
   classifyContainerMode,
   computeWpm,
@@ -206,6 +207,13 @@ test('decoupled weather, character presets, cursor normalization, and container 
   assert.equal(sanitizeDeskSize('full'), 'full');
   assert.equal(sanitizeDeskSize('huge'), 'wide');
   assert.ok(DESK_FONTS.length === 5 && DESK_STYLES.length === 5 && DESK_SIZES.length === 4 && DESK_COLORS.length >= 6);
+
+  // Internal IDE settings.json writes (e.g. toggling motion/position) never grant XP
+  assert.equal(shouldIgnoreSave('/home/user/.config/Antigravity/User/settings.json', 0, 1000), true);
+  assert.equal(shouldIgnoreSave('C:\\Users\\a\\AppData\\Roaming\\Code\\User\\settings.json', 0, 1000), true);
+  assert.equal(shouldIgnoreSave('/repo/.vscode/settings.json', 5000, 1000), true);
+  assert.equal(shouldIgnoreSave('/repo/.vscode/settings.json', 500, 1000), false);
+  assert.equal(shouldIgnoreSave('/repo/src/app.js', 5000, 1000), false);
 
   // 1,000+ unique cycling quotes wrapping cleanly back to #1
   assert.ok(QUOTE_DECK.length >= 1000, `Expected 1000+ unique quotes, got ${QUOTE_DECK.length}`);

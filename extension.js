@@ -27,6 +27,7 @@ const {
   sanitizeDeskFont,
   sanitizeDeskStyle,
   sanitizeDeskSize,
+  shouldIgnoreSave,
   normalizeCursor,
   computeWpm,
   pickTimeBucket,
@@ -147,6 +148,8 @@ class DevDioramaController {
     this.weather = gs.get('devdiorama.weather', 'starry');
     if (!WEATHERS.includes(this.weather)) this.weather = 'starry';
     this.lampOn = gs.get('devdiorama.lampOn', true);
+    this.reducedMotion = gs.get('devdiorama.reducedMotion', vscode.workspace.getConfiguration('devdiorama').get('reducedMotion', false));
+    this.ignoreSettingsSaveUntil = 0;
     this.character = sanitizeCharacter(gs.get('devdiorama.character', DEFAULT_CHARACTER));
     this.quoteCursor = Number(gs.get('devdiorama.quoteCursor', 0)) || 0;
     this.deskText = String(gs.get('devdiorama.deskText', '') || '').trim().slice(0, 32);
@@ -177,14 +180,14 @@ class DevDioramaController {
     this.sessionCommits = 0;
 
     this.rotateQuote('idle', true);
-    this.logEvent('Pixel Studio v0.9.0 ready', 0);
+    this.logEvent('Pixel Studio v0.9.1 ready', 0);
     this.updateStatusBar();
   }
 
   getConfig() {
     const cfg = vscode.workspace.getConfiguration('devdiorama');
     return {
-      reducedMotion: cfg.get('reducedMotion', false),
+      reducedMotion: this.reducedMotion,
       showQuotes: cfg.get('showQuotes', true),
       showStatusBar: cfg.get('showStatusBar', true),
       eyeCareMinutes: cfg.get('eyeCareMinutes', 20),
@@ -863,11 +866,11 @@ class DevDioramaController {
     this.setCharacter({ preset: nextPreset });
   }
 
-  async toggleMotion() {
-    const cfg = vscode.workspace.getConfiguration('devdiorama');
-    const updated = !cfg.get('reducedMotion', false);
-    await cfg.update('reducedMotion', updated, vscode.ConfigurationTarget.Global);
-    this.pushState(updated ? 'Motion paused' : 'Motion resumed');
+  toggleMotion() {
+    this.reducedMotion = !this.reducedMotion;
+    this.context.globalState.update('devdiorama.reducedMotion', this.reducedMotion);
+    this.syncGlobalMouseTracker();
+    this.pushState(this.reducedMotion ? 'Motion paused' : 'Motion resumed');
   }
 
   toggleFocus() {
@@ -978,7 +981,9 @@ class DevDioramaController {
   }
 
   onSaved(doc) {
+    if (!doc || (doc.uri && doc.uri.scheme !== 'file')) return;
     const now = Date.now();
+    if (shouldIgnoreSave(doc.fileName, this.ignoreSettingsSaveUntil, now)) return;
     this.lastActivity = now;
     this.savedUntil = now + 3500;
     this.totalSaves++;
@@ -1177,6 +1182,7 @@ function activate(context) {
         ctrl.openEditorTab();
         return;
       }
+      ctrl.ignoreSettingsSaveUntil = Date.now() + 3000;
       await vscode.workspace.getConfiguration('devdiorama').update('position', picked.id, vscode.ConfigurationTarget.Global);
       const map = { explorer: 'devdiorama.explorerView.focus', scm: 'devdiorama.scmView.focus', panel: 'devdiorama.panelView.focus', activitybar: 'devdiorama.sidebarView.focus' };
       setTimeout(() => vscode.commands.executeCommand(map[picked.id]), 150);
@@ -1212,7 +1218,9 @@ function activate(context) {
     vscode.window.onDidChangeWindowState(() => ctrl.syncGlobalMouseTracker()),
     vscode.window.onDidChangeTextEditorSelection((e) => ctrl.onCursorSelection(e)),
     vscode.workspace.onDidChangeTextDocument((e) => {
-      if (e.document.uri.scheme === 'file') ctrl.onTextChanged(e);
+      if (e.document.uri.scheme === 'file' && !shouldIgnoreSave(e.document.fileName, ctrl.ignoreSettingsSaveUntil, Date.now())) {
+        ctrl.onTextChanged(e);
+      }
     }),
     vscode.workspace.onDidSaveTextDocument((doc) => ctrl.onSaved(doc)),
     vscode.workspace.onDidChangeWorkspaceFolders(() => ctrl.refreshGit()),
@@ -1228,6 +1236,11 @@ function activate(context) {
       ctrl.pushState();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration('devdiorama.reducedMotion')) {
+        ctrl.reducedMotion = vscode.workspace.getConfiguration('devdiorama').get('reducedMotion', false);
+        ctrl.context.globalState.update('devdiorama.reducedMotion', ctrl.reducedMotion);
+        ctrl.syncGlobalMouseTracker();
+      }
       if (e.affectsConfiguration('devdiorama')) ctrl.pushState();
     }),
   );

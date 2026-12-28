@@ -2,7 +2,7 @@
   "name": "devdiorama",
   "displayName": "DevDiorama — Pixel Studio",
   "description": "Animated 320x200 pixel rooftop studio for VS Code, Antigravity, Cursor, Windsurf & Kiro. 36 handcrafted characters + Custom Wardrobe, custom desk nameplate, 1,096+ unique cycling quotes, whole-IDE eye tracking, multi-repo Git radar, 7-day heatmap, Focus sprint, offline rain/lo-fi synth & bug-zap beetles — 0 deps, 100% offline.",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "publisher": "abofficial",
   "icon": "media/icon.png",
   "galleryBanner": {

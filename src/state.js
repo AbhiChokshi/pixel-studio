@@ -25,6 +25,14 @@ function sanitizeDeskStyle(val) {
 function sanitizeDeskSize(val) {
   return DESK_SIZES.includes(val) ? val : 'wide';
 }
+
+function shouldIgnoreSave(docPath, ignoreUntil = 0, nowMs = Date.now()) {
+  if (!docPath) return true;
+  const normalized = String(docPath).replace(/\\/g, '/');
+  if (/\/User\/settings\.json$/i.test(normalized)) return true;
+  if (nowMs < ignoreUntil && /(?:^|\/)settings\.json$/i.test(normalized)) return true;
+  return false;
+}
 const HAIR_STYLES = ['spiky', 'bob', 'hood', 'curl', 'buzz'];
 const HAIR_COLORS = ['#38BDF8', '#1E293B', '#92400E', '#F59E0B', '#EC4899', '#EF4444', '#A855F7', '#F8FAFC'];
 const SKIN_TONES = ['#FFD7BA', '#F1C27D', '#E0AC69', '#C68642', '#8D5524'];
@@ -361,6 +369,7 @@ module.exports = {
   sanitizeDeskFont,
   sanitizeDeskStyle,
   sanitizeDeskSize,
+  shouldIgnoreSave,
   normalizeCursor,
   classifyContainerMode,
   computeWpm,

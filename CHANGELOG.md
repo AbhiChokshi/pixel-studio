@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.1
+- **Fixed Pause/Resume Animation XP Bug:** `toggleMotion()` now persists in `context.globalState` instead of writing `settings.json` (which triggered `onDidSaveTextDocument` and gave `+5 XP` per toggle). Also added a guard ignoring internal IDE `User/settings.json` saves and `movePosition` config writes in both save XP and WPM tracking.
+
 ## 0.9.0
 - **Live Eyeball Tracking & Blinking on All 36 Sprites:** Added exact sub-pixel moving pupils (`sclera` + `pupil` + Sharingan cores + visor glows + catchlights) and periodic blinking to every single handcrafted sprite — not just `Custom Mix`. Also keeps characters awake and tracking whenever the cursor moves.
 - **Per-Monitor Global Mouse Tracking (Linux X11/XWayland):** Fixed dual-monitor coordinate compression by normalizing cursor position against whichever monitor the pointer is inside (via `xrandr --listmonitors`) at 25Hz, plus recalibrated Explorer sidebar gaze origin.
