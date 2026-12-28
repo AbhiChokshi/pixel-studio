@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+- Moved default location inside **Explorer** (no extra Activity Bar icon clutter by default).
+- Added `devdiorama.position` setting + **`Move Position…`** QuickPick command so users can place Pixel Studio in **Explorer**, **Source Control**, **Bottom Panel (Terminal area)**, **Dedicated Activity Bar Tab**, or **Full Editor Tab**.
+
 ## 0.4.0
 - Redesigned sidebar to minimal, full-bleed **VS Code Pets–style** layout: removed bulky emoji button grids and stacked cards from the sidebar.
 - Moved all controls to native VS Code `view/title` Codicon header icons (`Focus`, `Bug Zap`, `Audio`, `Avatar`, `Theme`, `Full Tab` + overflow menu).

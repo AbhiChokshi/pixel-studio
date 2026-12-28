@@ -748,9 +748,33 @@ function activate(context) {
 
   context.subscriptions.push(
     ctrl.statusBar,
+    vscode.window.registerWebviewViewProvider('devdiorama.explorerView', ctrl.makeProvider('compact')),
     vscode.window.registerWebviewViewProvider('devdiorama.scmView', ctrl.makeProvider('compact')),
-    vscode.window.registerWebviewViewProvider('devdiorama.sidebarView', ctrl.makeProvider('full')),
-    vscode.commands.registerCommand('devdiorama.open', () => vscode.commands.executeCommand('devdiorama.sidebarView.focus')),
+    vscode.window.registerWebviewViewProvider('devdiorama.panelView', ctrl.makeProvider('compact')),
+    vscode.window.registerWebviewViewProvider('devdiorama.sidebarView', ctrl.makeProvider('compact')),
+    vscode.commands.registerCommand('devdiorama.open', () => {
+      const pos = vscode.workspace.getConfiguration('devdiorama').get('position', 'explorer');
+      const map = { explorer: 'devdiorama.explorerView.focus', scm: 'devdiorama.scmView.focus', panel: 'devdiorama.panelView.focus', activitybar: 'devdiorama.sidebarView.focus' };
+      return vscode.commands.executeCommand(map[pos] || 'devdiorama.explorerView.focus');
+    }),
+    vscode.commands.registerCommand('devdiorama.movePosition', async () => {
+      const current = vscode.workspace.getConfiguration('devdiorama').get('position', 'explorer');
+      const picked = await vscode.window.showQuickPick([
+        { label: 'Explorer Sidebar', description: 'Alongside files & VS Code Pets (default)', id: 'explorer' },
+        { label: 'Source Control', description: 'Inside the Git/SCM sidebar', id: 'scm' },
+        { label: 'Bottom Panel (Terminal Area)', description: 'Next to Terminal, Output & Problems', id: 'panel' },
+        { label: 'Dedicated Activity Bar Tab', description: 'Own icon on the far-left sidebar', id: 'activitybar' },
+        { label: 'Open Full Editor Tab', description: 'Expand into a wide editor tab now', id: 'tab' },
+      ], { placeHolder: `Move Pixel Studio (currently: ${current})` });
+      if (!picked) return;
+      if (picked.id === 'tab') {
+        ctrl.openEditorTab();
+        return;
+      }
+      await vscode.workspace.getConfiguration('devdiorama').update('position', picked.id, vscode.ConfigurationTarget.Global);
+      const map = { explorer: 'devdiorama.explorerView.focus', scm: 'devdiorama.scmView.focus', panel: 'devdiorama.panelView.focus', activitybar: 'devdiorama.sidebarView.focus' };
+      setTimeout(() => vscode.commands.executeCommand(map[picked.id]), 150);
+    }),
     vscode.commands.registerCommand('devdiorama.openTab', () => ctrl.openEditorTab()),
     vscode.commands.registerCommand('devdiorama.cycleTheme', () => ctrl.cycleTheme()),
     vscode.commands.registerCommand('devdiorama.cycleAvatar', () => ctrl.cycleAvatar()),
