@@ -16,7 +16,7 @@
 ## Highlights (`v0.3.0`)
 
 - **3 modes:** **Compact** inside Source Control (`views.scm`), **Full Sidebar** (`Pixel Studio`), and **Full-Width Editor Tab** (`⤢` button / `DevDiorama: Open Pixel Studio in Full Tab`).
-- **Multi-Repo Git Radar:** Detects root repos *and* immediate child repos (e.g. `k:\GIT\*`), displaying each `repo:branch` with clean/dirty indicators — plus **automatic commit detection** firing Tokyo fireworks + `+30 XP` whenever you commit!
+- **Multi-Repo Git Radar:** Detects root repos *and* immediate child repos (e.g. `~/projects/*`), displaying each `repo:branch` with clean/dirty indicators — plus **automatic commit detection** firing Tokyo fireworks + `+30 XP` whenever you commit!
 - **Procedural Offline Audio (`media/audio.js`):** Zero MP3s, zero downloads — cycles `🔇 Sound` → `🌧 Rain` (filtered pink noise + window rain) → `🎵 Lo-Fi` (warm chord pad + gentle vinyl crackle).
 - **3 Pixel Avatars:** `🧑 Coder`, `🐱 Neko` (cat-ears hoodie), `🥷 Ninja` (neon scarf + visor).
 - **5 Retro Palettes** (click desk lamp or `◐`): `tokyo-midnight`, `sunset-lofi`, `sakura-dawn`, `matcha-cafe`, `gameboy-retro`.
