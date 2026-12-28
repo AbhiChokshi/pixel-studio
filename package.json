@@ -1,8 +1,8 @@
 {
   "name": "devdiorama",
-  "displayName": "DevDiorama — Pixel Studio",
-  "description": "Animated 320x200 pixel rooftop studio for VS Code, Antigravity, Cursor, Windsurf & Kiro. 36 handcrafted characters + Custom Wardrobe, custom desk nameplate, 1,096+ unique cycling quotes, whole-IDE eye tracking, multi-repo Git radar, 7-day heatmap, Focus sprint, offline rain/lo-fi synth & bug-zap beetles — 0 deps, 100% offline.",
-  "version": "0.10.0",
+  "displayName": "Pixel Studio",
+  "description": "Living 320x200 pixel rooftop workspace for VS Code, Antigravity, Cursor, Windsurf & Kiro. 36 handcrafted characters with live eye tracking, 8 offline music modes (Lo-Fi, Chillhop, Ambient, Fireplace, Rain, Cafe & NCS-style synth), custom desk nameplate, 1,096 unique quotes, Focus sprint, Git radar, heatmap & bug-zap mini-game.",
+  "version": "0.11.0",
   "publisher": "abofficial",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -22,7 +22,7 @@
     "vscode": "^1.85.0"
   },
   "categories": ["Visualization", "Other"],
-  "keywords": ["pixel-art", "anime", "sidebar", "source-control", "pomodoro", "lofi", "heatmap", "achievements", "quotes", "cursor", "antigravity"],
+  "keywords": ["pixel-studio", "pixel-art", "lofi", "music", "ncs", "chillhop", "ambient", "rain", "focus", "pomodoro", "eye-tracking", "anime", "superhero", "sidebar", "heatmap", "quotes", "cursor", "antigravity", "windsurf", "kiro"],
   "activationEvents": [
     "onView:devdiorama.explorerView",
     "onView:devdiorama.scmView",
@@ -92,20 +92,20 @@
       ]
     },
     "commands": [
-      { "command": "devdiorama.open", "title": "DevDiorama: Open Pixel Studio Sidebar" },
-      { "command": "devdiorama.openTab", "title": "Open Full Studio Tab", "category": "DevDiorama", "icon": "$(link-external)" },
-      { "command": "devdiorama.movePosition", "title": "Move Position (Explorer / Panel / Sidebar)", "category": "DevDiorama", "icon": "$(layout)" },
-      { "command": "devdiorama.toggleFocus", "title": "Start / Stop 25m Focus Sprint", "category": "DevDiorama", "icon": "$(target)" },
-      { "command": "devdiorama.startGame", "title": "Start Bug Zap Mini-Game", "category": "DevDiorama", "icon": "$(bug)" },
-      { "command": "devdiorama.cycleAudio", "title": "Cycle Rain / Lo-Fi Audio", "category": "DevDiorama", "icon": "$(unmute)" },
-      { "command": "devdiorama.cycleAvatar", "title": "Switch Pixel Avatar", "category": "DevDiorama", "icon": "$(account)" },
-      { "command": "devdiorama.cycleTheme", "title": "Cycle Room Theme", "category": "DevDiorama", "icon": "$(color-mode)" },
-      { "command": "devdiorama.cycleWeather", "title": "Cycle Window Weather", "category": "DevDiorama", "icon": "$(cloud)" },
-      { "command": "devdiorama.openWardrobe", "title": "Open Wardrobe", "category": "DevDiorama", "icon": "$(account)" },
-      { "command": "devdiorama.refillCoffee", "title": "Refill Coffee", "category": "DevDiorama", "icon": "$(coffee)" },
-      { "command": "devdiorama.petCat", "title": "Pet Mochi", "category": "DevDiorama", "icon": "$(heart)" },
-      { "command": "devdiorama.nextQuote", "title": "Next Dev Quote", "category": "DevDiorama", "icon": "$(comment)" },
-      { "command": "devdiorama.toggleMotion", "title": "Pause / Resume Animation", "category": "DevDiorama", "icon": "$(play-circle)" }
+      { "command": "devdiorama.open", "title": "Pixel Studio: Open Sidebar" },
+      { "command": "devdiorama.openTab", "title": "Open Full Studio Tab", "category": "Pixel Studio", "icon": "$(link-external)" },
+      { "command": "devdiorama.movePosition", "title": "Move Position (Explorer / Panel / Sidebar)", "category": "Pixel Studio", "icon": "$(layout)" },
+      { "command": "devdiorama.toggleFocus", "title": "Start / Stop 25m Focus Sprint", "category": "Pixel Studio", "icon": "$(target)" },
+      { "command": "devdiorama.startGame", "title": "Start Bug Zap Mini-Game", "category": "Pixel Studio", "icon": "$(bug)" },
+      { "command": "devdiorama.cycleAudio", "title": "Cycle Music / Ambience Mode", "category": "Pixel Studio", "icon": "$(unmute)" },
+      { "command": "devdiorama.cycleAvatar", "title": "Switch Pixel Character", "category": "Pixel Studio", "icon": "$(account)" },
+      { "command": "devdiorama.cycleTheme", "title": "Cycle Room Theme", "category": "Pixel Studio", "icon": "$(color-mode)" },
+      { "command": "devdiorama.cycleWeather", "title": "Cycle Window Weather", "category": "Pixel Studio", "icon": "$(cloud)" },
+      { "command": "devdiorama.openWardrobe", "title": "Open Wardrobe", "category": "Pixel Studio", "icon": "$(account)" },
+      { "command": "devdiorama.refillCoffee", "title": "Refill Coffee", "category": "Pixel Studio", "icon": "$(coffee)" },
+      { "command": "devdiorama.petCat", "title": "Pet Mochi", "category": "Pixel Studio", "icon": "$(heart)" },
+      { "command": "devdiorama.nextQuote", "title": "Next Dev Quote", "category": "Pixel Studio", "icon": "$(comment)" },
+      { "command": "devdiorama.toggleMotion", "title": "Pause / Resume Animation", "category": "Pixel Studio", "icon": "$(play-circle)" }
     ],
     "menus": {
       "view/title": [
@@ -125,7 +125,7 @@
       ]
     },
     "configuration": {
-      "title": "DevDiorama",
+      "title": "Pixel Studio",
       "properties": {
         "devdiorama.position": {
           "type": "string",

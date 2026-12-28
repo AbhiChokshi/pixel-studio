@@ -180,7 +180,7 @@ class DevDioramaController {
     this.sessionCommits = 0;
 
     this.rotateQuote('idle', true);
-    this.logEvent('Pixel Studio v0.10.0 ready', 0);
+    this.logEvent('Pixel Studio v0.11.0 ready', 0);
     this.updateStatusBar();
   }
 
@@ -210,7 +210,7 @@ class DevDioramaController {
   openEditorTab() {
     const panel = vscode.window.createWebviewPanel(
       'devdiorama.tab',
-      'DevDiorama — Pixel Studio',
+      'Pixel Studio',
       vscode.ViewColumn.Active,
       {
         enableScripts: true,
@@ -474,6 +474,34 @@ class DevDioramaController {
     width: 24px; height: 18px; padding: 0; border: 1px solid rgba(148,163,184,0.35);
     border-radius: 3px; background: transparent; cursor: pointer;
   }
+  /* Distinct master filter tab bar vs character results grid */
+  .w-filter-bar {
+    display: flex; flex-wrap: wrap; gap: 2px;
+    background: rgba(9, 13, 24, 0.72);
+    border: 1px solid rgba(148,163,184,0.18);
+    border-radius: 5px; padding: 3px;
+  }
+  .w-tab {
+    background: transparent; color: rgba(226,232,240,0.68);
+    border: none; border-bottom: 2px solid transparent; border-radius: 3px 3px 0 0;
+    padding: 3px 6px; font-size: 9px; font-weight: 700; letter-spacing: 0.3px;
+    text-transform: uppercase; cursor: pointer; font-family: inherit;
+  }
+  .w-tab:hover { color: #F8FAFC; background: rgba(148,163,184,0.12); }
+  .w-tab.active {
+    color: #00F5D4; background: rgba(0,245,212,0.1); border-bottom-color: #00F5D4;
+  }
+  .w-results-meta {
+    font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.6px;
+    opacity: 0.55; margin-top: 2px; padding-left: 2px;
+  }
+  .w-results-grid {
+    display: flex; flex-wrap: wrap; gap: 4px; max-height: 145px; overflow-y: auto;
+    background: rgba(148,163,184,0.04); border: 1px solid rgba(148,163,184,0.14);
+    border-radius: 5px; padding: 6px;
+  }
+  .w-vol-row { display: flex; align-items: center; gap: 6px; font-size: 9.5px; opacity: 0.85; }
+  .w-vol-row input[type="range"] { flex: 1; accent-color: #00F5D4; height: 14px; }
   .w-divider { height: 1px; background: rgba(148,163,184,0.18); margin: 2px 0; }
   .hidden { display: none !important; }
 </style>
@@ -503,8 +531,9 @@ class DevDioramaController {
         <div class="w-group">
           <div class="w-label">Characters</div>
           <input class="goal-input" id="charSearch" type="search" placeholder="Search character..." />
-          <div class="w-row" id="charCats"></div>
-          <div class="w-row" id="charGrid" style="max-height:140px;overflow-y:auto;"></div>
+          <div class="w-filter-bar" id="charCats" role="tablist" aria-label="Character categories"></div>
+          <div class="w-results-meta" id="charResultCount"></div>
+          <div class="w-results-grid" id="charGrid"></div>
         </div>
         <div id="customFields" class="w-group" style="gap:6px;">
           <div class="w-group"><div class="w-label">Hair Style</div><div class="w-row">${hairStyleOpts}</div></div>
@@ -537,6 +566,12 @@ class DevDioramaController {
         <div class="w-group">
           <div class="w-label">Weather</div>
           <div class="w-row">${weatherOpts}</div>
+        </div>
+        <div class="w-divider"></div>
+        <div class="w-group">
+          <div class="w-label">Music &amp; Ambience</div>
+          <div class="w-row" id="audioModes"></div>
+          <div class="w-vol-row"><span>Vol</span><input type="range" id="audioVol" min="0" max="100" value="22" aria-label="Music volume" /><span id="audioVolPct">22%</span></div>
         </div>
       </div>
 

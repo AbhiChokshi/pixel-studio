@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+- **Rebranded Display Name to `Pixel Studio`:** Updated Marketplace title, search keywords, command categories, and editor tab title to `Pixel Studio` (internal ID `abofficial.devdiorama` kept intact to preserve saved XP, streaks, and desk nameplate).
+- **8 Offline Procedural Music Modes (`media/audio.js`):** Expanded sound engine from 2 modes to 8 (`Off`, `Rain`, `Lo-Fi`, `Chillhop`, `Ambient`, `Fireplace`, `Cafe`, `NCS` 124 BPM melodic pulse), plus inline Music selector pills and Volume slider inside Wardrobe.
+- **Master Filter Visual Separation:** Styled character category filters as a distinct recessed tab bar with bottom active underline + result count divider separating filters from the character grid below.
+- **Updated `README.md` Details:** Refreshed Marketplace Details tab from `v0.3.0` to full `v0.11.0` documentation.
+
 ## 0.10.0
 - **Native GNOME Wayland Pointer Helper (`extras/gnome-pointer/`):** Added an optional, read-only GNOME Shell 45–51 companion extension exposing `io.github.abofficial.DevDioramaPointer.GetPointer()` (monitor-normalized `0..1` coordinates) over session D-Bus — no unsafe mode, no root, no `input` group, no keyboard access.
 - **Automatic D-Bus → X11/XWayland Fallback:** On Linux, `extension.js` connects to the companion D-Bus helper at 25Hz when enabled, and cleanly falls back to X11/XWayland `XQueryPointer` otherwise.

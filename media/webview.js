@@ -47,7 +47,11 @@
   const btnCloseWardrobe = $('btnCloseWardrobe');
   const charSearch = $('charSearch');
   const charCats = $('charCats');
+  const charResultCount = $('charResultCount');
   const charGrid = $('charGrid');
+  const audioModesEl = $('audioModes');
+  const audioVolEl = $('audioVol');
+  const audioVolPctEl = $('audioVolPct');
   const deskTextInput = $('deskTextInput');
   const deskColorPicker = $('deskColorPicker');
   const btnClearDesk = $('btnClearDesk');
@@ -262,9 +266,9 @@
       statsEl.textContent = `LV${state.level} · ${state.wpm} WPM · ${errBadge}`;
     }
     if (miniQuoteEl) miniQuoteEl.textContent = state.showQuotes ? (state.quote || '') : '';
-    if (minThemeHintEl) minThemeHintEl.textContent = state.quoteTotal > 1 ? `${state.quoteIndex || 1}/${state.quoteTotal}` : '';
+    if (minThemeHintEl) minThemeHintEl.textContent = '';
     if (quoteEl) quoteEl.textContent = state.showQuotes ? (state.quote ? `"${state.quote}"` : '') : '';
-    if (quoteMoodEl) quoteMoodEl.textContent = `${(state.mood || 'idle').toUpperCase()}${state.quoteTotal > 1 ? ` · ${state.quoteIndex || 1}/${state.quoteTotal}` : ''}`;
+    if (quoteMoodEl) quoteMoodEl.textContent = (state.mood || 'idle').toUpperCase();
     if (rankTitleEl) rankTitleEl.textContent = `Lv.${state.level} ${state.rank}`;
     if (xpMetaEl) xpMetaEl.textContent = `${state.xp} XP · ${state.xpToNext} to next`;
     if (streakLabelEl) streakLabelEl.textContent = `${state.streak || 0}d streak`;
@@ -382,9 +386,10 @@
       for (const cat of categories) {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'w-pill';
+        b.className = 'w-tab';
+        b.setAttribute('role', 'tab');
         b.dataset.charCat = cat;
-        b.textContent = cat === 'desi' ? 'Funny/Desi' : cat;
+        b.textContent = cat === 'desi' ? 'Desi' : cat;
         b.addEventListener('click', () => {
           activeCharCat = cat;
           if (cat === 'custom') updateCharacter({ preset: 'custom' });
@@ -393,7 +398,11 @@
         charCats.appendChild(b);
       }
     }
-    charCats.querySelectorAll('[data-char-cat]').forEach((b) => b.classList.toggle('active', b.dataset.charCat === activeCharCat));
+    charCats.querySelectorAll('[data-char-cat]').forEach((b) => {
+      const on = b.dataset.charCat === activeCharCat;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
     const q = charQuery.trim().toLowerCase();
     charGrid.innerHTML = '';
     const filtered = sprites.filter((c) => {
@@ -401,6 +410,10 @@
       if (q && !c.name.toLowerCase().includes(q) && !c.id.includes(q) && !c.cat.includes(q)) return false;
       return true;
     });
+    if (charResultCount) {
+      const catLabel = activeCharCat === 'desi' ? 'Desi' : activeCharCat;
+      charResultCount.textContent = activeCharCat === 'custom' ? 'Custom builder active' : `${filtered.length} in ${catLabel}`;
+    }
     for (const c of filtered) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -409,12 +422,36 @@
       b.addEventListener('click', () => updateCharacter({ preset: c.id }));
       charGrid.appendChild(b);
     }
-    const customBtn = document.createElement('button');
-    customBtn.type = 'button';
-    customBtn.className = `w-pill${activeId === 'custom' ? ' active' : ''}`;
-    customBtn.textContent = 'Custom Mix';
-    customBtn.addEventListener('click', () => { activeCharCat = 'custom'; updateCharacter({ preset: 'custom' }); });
-    charGrid.appendChild(customBtn);
+    if (activeCharCat === 'all' || activeCharCat === 'custom') {
+      const customBtn = document.createElement('button');
+      customBtn.type = 'button';
+      customBtn.className = `w-pill${activeId === 'custom' ? ' active' : ''}`;
+      customBtn.textContent = 'Custom Mix';
+      customBtn.addEventListener('click', () => { activeCharCat = 'custom'; updateCharacter({ preset: 'custom' }); });
+      charGrid.appendChild(customBtn);
+    }
+  }
+
+  function renderAudioUI() {
+    if (!audioModesEl || !window.StudioAudio) return;
+    const modes = window.StudioAudio.MODES || [];
+    const curr = window.StudioAudio.mode();
+    if (audioModesEl.children.length === 0) {
+      for (const m of modes) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'w-pill';
+        b.dataset.audioMode = m.id;
+        b.textContent = m.label;
+        b.addEventListener('click', () => {
+          const next = window.StudioAudio.setMode(m.id);
+          renderAudioUI();
+          showToast(AUDIO_LABELS[next] || next);
+        });
+        audioModesEl.appendChild(b);
+      }
+    }
+    audioModesEl.querySelectorAll('[data-audio-mode]').forEach((b) => b.classList.toggle('active', b.dataset.audioMode === curr));
   }
 
   function syncWardrobeUI() {
@@ -432,6 +469,7 @@
     wardrobeDrawer.querySelectorAll('[data-desk-size]').forEach((b) => b.classList.toggle('active', b.dataset.deskSize === (state.deskTextSize || 'wide')));
     wardrobeDrawer.querySelectorAll('[data-room-theme]').forEach((b) => b.classList.toggle('active', b.dataset.roomTheme === state.roomTheme));
     wardrobeDrawer.querySelectorAll('[data-weather]').forEach((b) => b.classList.toggle('active', b.dataset.weather === state.weather));
+    renderAudioUI();
     if (customFields) customFields.classList.toggle('hidden', ch.preset !== 'custom');
   }
 
@@ -1508,10 +1546,30 @@
     showToast('Tap the bugs!');
   }
 
+  const AUDIO_LABELS = {
+    off: 'Sound off',
+    rain: 'Window Rain',
+    lofi: 'Lo-Fi Study',
+    chillhop: 'Chillhop Beats',
+    ambient: 'Space Ambient',
+    fireplace: 'Night Cabin',
+    cafe: 'Rainy Cafe',
+    ncs: 'NCS Pulse (124 BPM)',
+  };
+
   function cycleStudioAudio() {
     if (!window.StudioAudio) return;
     const m = window.StudioAudio.cycle();
-    showToast(m === 'off' ? 'Sound off' : m === 'rain' ? 'Rain ambience' : 'Lo-Fi synth');
+    renderAudioUI();
+    showToast(AUDIO_LABELS[m] || m);
+  }
+
+  if (audioVolEl) {
+    audioVolEl.addEventListener('input', (ev) => {
+      const pct = Number(ev.target.value) || 0;
+      if (audioVolPctEl) audioVolPctEl.textContent = `${pct}%`;
+      if (window.StudioAudio) window.StudioAudio.setVolume(pct / 100);
+    });
   }
 
   if (quoteEl) quoteEl.addEventListener('click', () => vscode.postMessage({ type: 'nextQuote' }));
