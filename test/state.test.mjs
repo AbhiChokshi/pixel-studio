@@ -159,19 +159,27 @@ test('decoupled weather, character presets, cursor normalization, and container 
   assert.equal(seenW.size, 5);
 
   let p = CHARACTER_PRESETS[0];
-  const seenP = new Set([p]);
-  for (let i = 0; i < CHARACTER_PRESETS.length; i++) seenP.add((p = nextCharacterPreset(p)));
-  assert.equal(seenP.size, 5);
-
-  assert.equal(sanitizeCharacter({ preset: 'spiderman', outfit: 'hoodie' }).outfit, 'spider');
-  assert.equal(sanitizeCharacter({ preset: 'batman' }).outfit, 'bat');
-  assert.equal(sanitizeCharacter({ preset: 'superman' }).hairStyle, 'curl');
+  assert.ok(CHARACTER_PRESETS.length >= 100, `Expected 100+ characters, got ${CHARACTER_PRESETS.length}`);
+  assert.ok(CHARACTER_PRESETS.includes('groot'));
+  assert.ok(CHARACTER_PRESETS.includes('ironman'));
+  assert.ok(CHARACTER_PRESETS.includes('hulk'));
+  assert.ok(CHARACTER_PRESETS.includes('thor'));
+  assert.ok(CHARACTER_PRESETS.includes('tanjiro'));
+  assert.ok(CHARACTER_PRESETS.includes('itachi'));
+  assert.ok(CHARACTER_PRESETS.includes('naruto'));
+  assert.ok(CHARACTER_PRESETS.includes('modi'));
+  assert.ok(CHARACTER_PRESETS.includes('motabhai'));
+  assert.equal(sanitizeCharacter({ preset: 'spiderman', outfit: 'hoodie' }).preset, 'spiderman');
+  assert.equal(sanitizeCharacter({ preset: 'batman' }).preset, 'batman');
+  assert.equal(sanitizeCharacter({ preset: 'modi' }).preset, 'modi');
   const custom = sanitizeCharacter({ preset: 'custom', hairStyle: 'bob', hairColor: '#EC4899', skinTone: '#C68642', outfit: 'jacket', accessory: 'glasses' });
   assert.deepEqual(custom, { preset: 'custom', hairStyle: 'bob', hairColor: '#EC4899', skinTone: '#C68642', outfit: 'jacket', accessory: 'glasses' });
   assert.equal(sanitizeCharacter({ preset: 'custom', hairColor: 'javascript:alert(1)' }).hairColor, DEFAULT_CHARACTER.hairColor);
 
-  assert.deepEqual(normalizeCursor(15, 50, 10, 20, 100), { nx: 0.5, ny: 0.5 });
-  assert.deepEqual(normalizeCursor(-5, 999, 10, 20, 100), { nx: 1, ny: 0 });
+  // When docked in Explorer/sidebar, cursor always glances RIGHT toward the editor pane!
+  assert.equal(normalizeCursor(15, 50, 10, 20, 100, 'panel').nx, 0.5);
+  assert.ok(normalizeCursor(15, 15, 10, 20, 100, 'explorer').nx > 0.6);
+  assert.deepEqual(normalizeCursor(-5, 999, 10, 20, 100, 'panel'), { nx: 1, ny: 0 });
 
   assert.equal(classifyContainerMode(240, 180, false), 'compact');
   assert.equal(classifyContainerMode(260, 500, false), 'tall');

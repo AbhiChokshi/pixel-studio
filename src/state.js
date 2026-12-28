@@ -1,9 +1,10 @@
 // Pure testable logic (no vscode dependency).
 
+const { CHARACTER_CATALOG, CHARACTER_CATEGORIES, getCatalogCharacter } = require('./characters');
 const THEMES = ['tokyo-midnight', 'sunset-lofi', 'sakura-dawn', 'matcha-cafe', 'gameboy-retro'];
 const WEATHERS = ['starry', 'rain', 'snow', 'sunny', 'sunset'];
 const AVATARS = ['coder', 'neko', 'ninja'];
-const CHARACTER_PRESETS = ['default', 'spiderman', 'superman', 'batman', 'custom'];
+const CHARACTER_PRESETS = [...CHARACTER_CATALOG.map((c) => c.id), 'custom'];
 const HAIR_STYLES = ['spiky', 'bob', 'hood', 'curl', 'buzz'];
 const HAIR_COLORS = ['#38BDF8', '#1E293B', '#92400E', '#F59E0B', '#EC4899', '#EF4444', '#A855F7', '#F8FAFC'];
 const SKIN_TONES = ['#FFD7BA', '#F1C27D', '#E0AC69', '#C68642', '#8D5524'];
@@ -49,9 +50,10 @@ const PRESET_DEFINITIONS = {
 
 function sanitizeCharacter(raw) {
   const obj = raw && typeof raw === 'object' ? raw : {};
-  const preset = CHARACTER_PRESETS.includes(obj.preset) ? obj.preset : 'default';
-  if (preset !== 'custom' && PRESET_DEFINITIONS[preset]) {
-    return { ...PRESET_DEFINITIONS[preset] };
+  const preset = typeof obj.preset === 'string' && CHARACTER_PRESETS.includes(obj.preset) ? obj.preset : 'default';
+  if (preset !== 'custom') {
+    const entry = getCatalogCharacter(preset);
+    return { preset: entry.id };
   }
   return {
     preset: 'custom',
@@ -71,10 +73,12 @@ function nextCharacterPreset(current) {
   return nextInList(CHARACTER_PRESETS, current);
 }
 
-function normalizeCursor(line, character, startLine, endLine, maxChars = 100) {
+function normalizeCursor(line, character, startLine, endLine, maxChars = 100, position = 'explorer') {
   const span = Math.max(1, endLine - startLine);
   const ny = Math.max(0, Math.min(1, (line - startLine) / span));
-  const nx = Math.max(0, Math.min(1, character / Math.max(1, maxChars)));
+  const rawNx = Math.max(0, Math.min(1, character / Math.max(1, maxChars)));
+  // When docked on the left sidebar (explorer/scm/activitybar), the editor pane sits to the RIGHT!
+  const nx = position === 'panel' ? rawNx : Math.min(1, 0.58 + rawNx * 0.42);
   return { nx, ny };
 }
 

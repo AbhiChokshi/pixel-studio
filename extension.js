@@ -4,6 +4,8 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { QUOTES } = require('./src/quotes');
+const { CHARACTER_CATALOG, CHARACTER_CATEGORIES } = require('./src/characters');
+const { spawn } = require('child_process');
 const {
   THEMES,
   WEATHERS,
@@ -128,6 +130,8 @@ class DevDioramaController {
     this.lastCursorPostAt = 0;
     this.cursorTimer = null;
     this.pendingCursor = null;
+    this.mouseProc = null;
+    this.mouseBuf = '';
 
     // Persistent state (decoupled roomTheme, weather, lampOn & character!)
     const gs = context.globalState;
@@ -179,7 +183,10 @@ class DevDioramaController {
     return {
       resolveWebviewView: (view) => {
         view.title = 'Pixel Studio';
-        this.attachWebview(view, mode, () => view.onDidDispose(() => this.views.delete(view)));
+        this.attachWebview(view, mode, () => view.onDidDispose(() => {
+          this.views.delete(view);
+          this.syncGlobalMouseTracker();
+        }));
       },
     };
   }
@@ -195,7 +202,10 @@ class DevDioramaController {
         localResourceRoots: [vscode.Uri.file(path.join(this.context.extensionPath, 'media'))],
       },
     );
-    this.attachWebview(panel, 'tab', () => panel.onDidDispose(() => this.views.delete(panel)));
+    this.attachWebview(panel, 'tab', () => panel.onDidDispose(() => {
+      this.views.delete(panel);
+      this.syncGlobalMouseTracker();
+    }));
   }
 
   attachWebview(host, mode, registerDispose) {
@@ -213,6 +223,7 @@ class DevDioramaController {
     host.webview.onDidReceiveMessage((msg) => this.handleMessage(msg));
     registerDispose();
     this.pushState();
+    this.syncGlobalMouseTracker();
   }
 
   buildHtml(nonce, audioUri, scriptUri, mode) {
@@ -290,10 +301,15 @@ class DevDioramaController {
   .xpfill { height: 100%; width: 0%; background: linear-gradient(90deg, #00F5D4, #38BDF8, #A78BFA); transition: width 0.35s ease; }
 
   .min-status {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    padding: 3px 6px; font-size: 10px; font-family: ui-monospace, monospace; opacity: 0.85;
+    display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+    padding: 3px 6px 5px; font-size: 9.5px; font-family: ui-monospace, monospace; opacity: 0.88;
   }
-  .min-status .mini-q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: italic; opacity: 0.72; cursor: pointer; font-family: var(--vscode-font-family); }
+  .min-status .min-top { display: flex; justify-content: space-between; align-items: center; }
+  .min-status .mini-q {
+    white-space: normal; word-break: break-word; line-height: 1.3;
+    font-style: italic; opacity: 0.78; cursor: pointer; font-family: var(--vscode-font-family);
+    font-size: 10px;
+  }
 
   .hud-zone { display: flex; flex-direction: column; gap: 8px; padding: 6px 8px 10px; }
   .hud-block {
@@ -445,7 +461,7 @@ class DevDioramaController {
         </div>
         <div class="xpbar"><div class="xpfill" id="xpfill"></div></div>
         <div class="min-status">
-          <span id="stats">LV 1 · WPM 0</span>
+          <div class="min-top"><span id="stats">LV 1 · WPM 0</span><span id="minThemeHint" style="opacity:0.6;"></span></div>
           <span class="mini-q" id="miniQuote" title="Click for next quote"></span>
         </div>
       </div>
@@ -505,14 +521,10 @@ class DevDioramaController {
         <button class="flat-btn" id="btnCloseWardrobe" type="button">Done</button>
       </div>
       <div class="w-group">
-        <div class="w-label">Character Preset</div>
-        <div class="w-row">
-          <button type="button" class="w-pill" data-preset="default">Default Dev</button>
-          <button type="button" class="w-pill" data-preset="spiderman">Spider-Man</button>
-          <button type="button" class="w-pill" data-preset="superman">Superman</button>
-          <button type="button" class="w-pill" data-preset="batman">Batman</button>
-          <button type="button" class="w-pill" data-preset="custom">Custom</button>
-        </div>
+        <div class="w-label">Characters (105 — Search &amp; Pick)</div>
+        <input class="goal-input" id="charSearch" type="search" placeholder="Search Groot, Hulk, Tanjiro, Itachi, Modi..." />
+        <div class="w-row" id="charCats"></div>
+        <div class="w-row" id="charGrid" style="max-height:165px;overflow-y:auto;"></div>
       </div>
       <div id="customFields" class="w-group" style="gap:6px;">
         <div class="w-group"><div class="w-label">Hair Style</div><div class="w-row">${hairStyleOpts}</div></div>
@@ -614,7 +626,8 @@ class DevDioramaController {
     const vr = editor.visibleRanges && editor.visibleRanges[0];
     const startLine = vr ? vr.start.line : Math.max(0, pos.line - 20);
     const endLine = vr ? Math.max(startLine + 1, vr.end.line) : startLine + 40;
-    const norm = normalizeCursor(pos.line, pos.character, startLine, endLine, 100);
+    const position = vscode.workspace.getConfiguration('devdiorama').get('position', 'explorer');
+    const norm = normalizeCursor(pos.line, pos.character, startLine, endLine, 100, position);
     this.pendingCursor = norm;
     const now = Date.now();
     const elapsed = now - this.lastCursorPostAt;
@@ -631,6 +644,100 @@ class DevDioramaController {
           this.pendingCursor = null;
         }
       }, 30 - elapsed);
+    }
+  }
+
+  startGlobalMouseTracker() {
+    if (this.mouseProc) return;
+    if (process.platform === 'linux' && process.env.DISPLAY) {
+      const py = [
+        'import ctypes, sys, time',
+        'x11 = ctypes.cdll.LoadLibrary("libX11.so.6")',
+        'x11.XOpenDisplay.restype = ctypes.c_void_p',
+        'x11.XDefaultRootWindow.argtypes = [ctypes.c_void_p]',
+        'x11.XDefaultRootWindow.restype = ctypes.c_ulong',
+        'x11.XDisplayWidth.argtypes = [ctypes.c_void_p, ctypes.c_int]',
+        'x11.XDisplayHeight.argtypes = [ctypes.c_void_p, ctypes.c_int]',
+        'dpy = x11.XOpenDisplay(None)',
+        'if not dpy: sys.exit(0)',
+        'root = x11.XDefaultRootWindow(dpy)',
+        'w = max(1, x11.XDisplayWidth(dpy, 0))',
+        'h = max(1, x11.XDisplayHeight(dpy, 0))',
+        'rr, cr = ctypes.c_ulong(), ctypes.c_ulong()',
+        'rx, ry, wx, wy = ctypes.c_int(), ctypes.c_int(), ctypes.c_int(), ctypes.c_int()',
+        'mask = ctypes.c_uint()',
+        'last = None',
+        'while True:',
+        '  if x11.XQueryPointer(ctypes.c_void_p(dpy), ctypes.c_ulong(root), ctypes.byref(rr), ctypes.byref(cr), ctypes.byref(rx), ctypes.byref(ry), ctypes.byref(wx), ctypes.byref(wy), ctypes.byref(mask)):',
+        '    cur = (round(rx.value / w, 3), round(ry.value / h, 3))',
+        '    if cur != last:',
+        '      last = cur',
+        '      sys.stdout.write(f"{cur[0]},{cur[1]}\\n"); sys.stdout.flush()',
+        '  time.sleep(0.06)',
+      ].join('\n');
+      try {
+        const proc = spawn('python3', ['-c', py], { stdio: ['ignore', 'pipe', 'ignore'] });
+        this.mouseProc = proc;
+        proc.stdout.on('data', (chunk) => {
+          this.mouseBuf += chunk.toString('utf8');
+          const lines = this.mouseBuf.split(/\r?\n/);
+          this.mouseBuf = lines.pop() || '';
+          const last = lines[lines.length - 1];
+          if (!last) return;
+          const [sx, sy] = last.split(',').map(Number);
+          if (Number.isFinite(sx) && Number.isFinite(sy)) {
+            this.broadcast({ type: 'globalMouse', nx: sx, ny: sy });
+          }
+        });
+        proc.on('exit', () => { if (this.mouseProc === proc) this.mouseProc = null; });
+        proc.on('error', () => { if (this.mouseProc === proc) this.mouseProc = null; });
+      } catch {}
+    } else if (process.platform === 'win32') {
+      const ps = [
+        'Add-Type -AssemblyName System.Windows.Forms',
+        '$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds',
+        'while ($true) {',
+        '  $p = [System.Windows.Forms.Cursor]::Position',
+        '  $nx = [math]::Round($p.X / [math]::Max(1, $b.Width), 3)',
+        '  $ny = [math]::Round($p.Y / [math]::Max(1, $b.Height), 3)',
+        '  Write-Output "$nx,$ny"',
+        '  Start-Sleep -Milliseconds 60',
+        '}',
+      ].join('\n');
+      try {
+        const encoded = Buffer.from(ps, 'utf16le').toString('base64');
+        const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded], { stdio: ['ignore', 'pipe', 'ignore'] });
+        this.mouseProc = proc;
+        proc.stdout.on('data', (chunk) => {
+          this.mouseBuf += chunk.toString('utf8');
+          const lines = this.mouseBuf.split(/\r?\n/);
+          this.mouseBuf = lines.pop() || '';
+          const last = lines[lines.length - 1];
+          if (!last) return;
+          const [sx, sy] = last.split(',').map(Number);
+          if (Number.isFinite(sx) && Number.isFinite(sy)) {
+            this.broadcast({ type: 'globalMouse', nx: sx, ny: sy });
+          }
+        });
+        proc.on('exit', () => { if (this.mouseProc === proc) this.mouseProc = null; });
+        proc.on('error', () => { if (this.mouseProc === proc) this.mouseProc = null; });
+      } catch {}
+    }
+  }
+
+  stopGlobalMouseTracker() {
+    if (this.mouseProc) {
+      try { this.mouseProc.kill(); } catch {}
+      this.mouseProc = null;
+      this.mouseBuf = '';
+    }
+  }
+
+  syncGlobalMouseTracker() {
+    if (this.views.size > 0 && vscode.window.state.focused && !this.getConfig().reducedMotion) {
+      this.startGlobalMouseTracker();
+    } else {
+      this.stopGlobalMouseTracker();
     }
   }
 
@@ -766,6 +873,7 @@ class DevDioramaController {
       this.logEvent(`Mini-game: ${score} zapped`, 0);
       this.pushState(`Scored ${score}`);
     } else if (msg.type === 'ready') {
+      this.broadcast({ type: 'catalog', characters: CHARACTER_CATALOG, categories: CHARACTER_CATEGORIES });
       this.pushState();
     }
   }
@@ -1012,6 +1120,7 @@ function activate(context) {
       ctrl.logEvent('Petted Mochi', 1);
       ctrl.pushState('Purr');
     }),
+    vscode.window.onDidChangeWindowState(() => ctrl.syncGlobalMouseTracker()),
     vscode.window.onDidChangeTextEditorSelection((e) => ctrl.onCursorSelection(e)),
     vscode.workspace.onDidChangeTextDocument((e) => {
       if (e.document.uri.scheme === 'file') ctrl.onTextChanged(e);
@@ -1047,6 +1156,7 @@ function activate(context) {
       clearInterval(gitTimer);
       clearInterval(tickTimer);
       if (ctrl.cursorTimer) clearTimeout(ctrl.cursorTimer);
+      ctrl.stopGlobalMouseTracker();
     },
   });
 }

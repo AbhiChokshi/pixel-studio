@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+- **105 Procedural Pixel Characters (`src/characters.js`):** Added searchable category Wardrobe (`All`, `Heroes`, `Anime`, `Movies`, `Funny/Desi`, `Memes`, `Custom`) featuring **Iron Man, Groot, Big Hulk, Thor, Spider-Man, Superman, Batman, Tanjiro, Itachi, Naruto, Gojo, Luffy, Goku, PM Modi, Mota Bhai**, and 90+ more!
+- **Whole-IDE Eye Tracking (Linux X11 + Windows):** Read-only `XQueryPointer` / PowerShell helper follows your cursor across the entire IDE (automatically paused when unfocused or closed), plus fixed rightward editor-pane gaze bias so typing on line 110 looks *toward* the editor instead of left.
+- **Full Quote Visible Everywhere:** Removed ellipsis truncation in compact mode so quotes always wrap cleanly in full.
+- **Real Pixel-Art Bugs:** Replaced the pink "hamburger" sprites in the Bug Zap mini-game with animated iridescent emerald beetles (6 wiggling legs, buzzing wings, twitching antennae, glowing red eyes).
+
 ## 0.6.0
 - **4-Mode Auto-Adapting Container Layout (`@container` + `ResizeObserver`):** `compact` (canvas + status), `tall` (canvas + stacked XP/status/quests/heatmap/full quote), `wide` (pinned `16:10` canvas left + 2-column HUD right for Terminal/Bottom Panel), and `full` (Editor Tab).
 - **2× Pixel Density (`320×200`):** Crisp integer-friendly scaling with `ctx.imageSmoothingEnabled = false` and `image-rendering: pixelated`.

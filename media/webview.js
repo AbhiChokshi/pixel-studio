@@ -44,6 +44,15 @@
   const wardrobeModal = $('wardrobeModal');
   const customFields = $('customFields');
   const btnCloseWardrobe = $('btnCloseWardrobe');
+  const charSearch = $('charSearch');
+  const charCats = $('charCats');
+  const charGrid = $('charGrid');
+
+  let catalog = [];
+  let categories = ['all', 'heroes', 'anime', 'movies', 'desi', 'memes', 'custom'];
+  let activeCharCat = 'all';
+  let charQuery = '';
+  let lastGlobalMs = 0;
 
   // Room palettes control ONLY room architecture, ambient lighting tint, desk, lamp & monitor chrome.
   // Never touches character hair, skin, or outfit!
@@ -323,10 +332,75 @@
     syncWardrobeUI();
   }
 
+  function getActiveRecipe() {
+    const ch = state.character || DEFAULT_CHAR;
+    if (ch.preset === 'custom') {
+      return {
+        id: 'custom',
+        name: 'Custom',
+        skin: ch.skinTone || '#FFD7BA',
+        hair: ch.hairStyle || 'spiky',
+        hairCol: ch.hairColor || '#38BDF8',
+        top: ch.outfit === 'sweater' ? '#0D9488' : ch.outfit === 'jacket' ? '#1E293B' : ch.outfit === 'suit' ? '#0F172A' : ch.outfit === 'spider' ? '#DC2626' : ch.outfit === 'super' ? '#2563EB' : ch.outfit === 'bat' ? '#334155' : '#4F46E5',
+        side: ch.outfit === 'spider' ? '#2563EB' : undefined,
+        extra: ch.outfit === 'spider' ? 'web' : ch.outfit === 'super' ? 'super' : ch.outfit === 'bat' ? 'bat' : undefined,
+        cape: ch.outfit === 'super' ? '#DC2626' : ch.outfit === 'bat' ? '#0F172A' : undefined,
+        eyes: ch.outfit === 'spider' ? 'spidey' : ch.outfit === 'bat' ? 'bat' : undefined,
+        acc: ch.accessory || 'none',
+        accent: '#FACC15',
+      };
+    }
+    return catalog.find((c) => c.id === ch.preset) || {
+      id: 'default', name: 'Default Dev', skin: '#FFD7BA', hair: 'spiky', hairCol: '#38BDF8', top: '#4F46E5', accent: '#E0E7FF', acc: 'headphones',
+    };
+  }
+
+  function renderCharCatalogUI() {
+    if (!charCats || !charGrid) return;
+    const activeId = (state.character && state.character.preset) || 'default';
+    if (charCats.children.length === 0) {
+      for (const cat of categories) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'w-pill';
+        b.dataset.charCat = cat;
+        b.textContent = cat === 'desi' ? 'Funny/Desi' : cat;
+        b.addEventListener('click', () => {
+          activeCharCat = cat;
+          if (cat === 'custom') updateCharacter({ preset: 'custom' });
+          renderCharCatalogUI();
+        });
+        charCats.appendChild(b);
+      }
+    }
+    charCats.querySelectorAll('[data-char-cat]').forEach((b) => b.classList.toggle('active', b.dataset.charCat === activeCharCat));
+    const q = charQuery.trim().toLowerCase();
+    charGrid.innerHTML = '';
+    const filtered = catalog.filter((c) => {
+      if (activeCharCat !== 'all' && activeCharCat !== 'custom' && c.cat !== activeCharCat) return false;
+      if (q && !c.name.toLowerCase().includes(q) && !c.id.includes(q) && !c.cat.includes(q)) return false;
+      return true;
+    });
+    for (const c of filtered) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `w-pill${activeId === c.id ? ' active' : ''}`;
+      b.textContent = c.name;
+      b.addEventListener('click', () => updateCharacter({ preset: c.id }));
+      charGrid.appendChild(b);
+    }
+    const customBtn = document.createElement('button');
+    customBtn.type = 'button';
+    customBtn.className = `w-pill${activeId === 'custom' ? ' active' : ''}`;
+    customBtn.textContent = 'Custom Mix';
+    customBtn.addEventListener('click', () => { activeCharCat = 'custom'; updateCharacter({ preset: 'custom' }); });
+    charGrid.appendChild(customBtn);
+  }
+
   function syncWardrobeUI() {
     if (!wardrobeModal) return;
     const ch = state.character || DEFAULT_CHAR;
-    wardrobeModal.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('active', b.dataset.preset === ch.preset));
+    renderCharCatalogUI();
     wardrobeModal.querySelectorAll('[data-hair-style]').forEach((b) => b.classList.toggle('active', b.dataset.hairStyle === ch.hairStyle));
     wardrobeModal.querySelectorAll('[data-hair-color]').forEach((b) => b.classList.toggle('active', b.dataset.hairColor === ch.hairColor));
     wardrobeModal.querySelectorAll('[data-skin]').forEach((b) => b.classList.toggle('active', b.dataset.skin === ch.skinTone));
@@ -625,13 +699,12 @@
     ctx.fillRect(0, 0, W, H);
   }
 
-  // ==================== LAYERED PAPER-DOLL CHARACTER COMPOSITOR ====================
-  // Order: Back Cape -> Body/Head Base -> Dynamic Eyes/Lenses -> Outfit/Suit -> Hair/Mask/Cowl -> Accessory -> Hands/Mug
+  // ==================== 105-CHARACTER PAPER-DOLL COMPOSITOR ====================
   function drawCharacter(t, nowMs) {
-    const ch = state.character || DEFAULT_CHAR;
-    const isSpider = ch.outfit === 'spider';
-    const isSuper = ch.outfit === 'super';
-    const isBat = ch.outfit === 'bat';
+    const r = getActiveRecipe();
+    const isBig = r.scale === 'big';
+    const isSpider = r.extra === 'web';
+    const isBat = r.hair === 'cowl' && r.extra === 'bat';
 
     const typing = state.wpm > 12 && !state.reducedMotion;
     const highFiveAge = (nowMs - highFiveStart) / 1000;
@@ -641,6 +714,7 @@
 
     const cx = 158;
     const cy = 70 + bob;
+    const padX = isBig ? 5 : 0;
 
     // Periodic natural blink
     if (!state.reducedMotion && nowMs >= nextBlinkAt) {
@@ -649,152 +723,239 @@
     }
     const isBlinking = nowMs < blinkUntil || state.mood === 'sleepy';
 
-    // Smooth pupil interpolation (mouse when hovering, otherwise active editor cursor)
-    gazeCurr.x += (gazeTarget.x - gazeCurr.x) * Math.min(1, lastDt * 12);
-    gazeCurr.y += (gazeTarget.y - gazeCurr.y) * Math.min(1, lastDt * 12);
-    const gx = Math.round(Math.max(-2, Math.min(2, gazeCurr.x * 2)));
-    const gy = Math.round(Math.max(-1, Math.min(1, gazeCurr.y * 1.4)));
+    // Smooth pupil interpolation (mouse/global IDE pointer/editor cursor)
+    gazeCurr.x += (gazeTarget.x - gazeCurr.x) * Math.min(1, lastDt * 14);
+    gazeCurr.y += (gazeTarget.y - gazeCurr.y) * Math.min(1, lastDt * 14);
+    const gx = Math.round(Math.max(-2, Math.min(2, gazeCurr.x * 2.4)));
+    const gy = Math.round(Math.max(-1, Math.min(1, gazeCurr.y * 1.5)));
 
-    // --- 1. Back Cape Layer ---
-    if (isSuper) {
-      const sway = Math.round(Math.sin(t * 3.2) * 2);
-      px(cx - 4 + sway, cy + 32, 40, 32, '#DC2626');
-      px(cx - 2 + sway, cy + 34, 36, 28, '#B91C1C');
-    } else if (isBat) {
-      const sway = Math.round(Math.sin(t * 2.4) * 2);
-      px(cx - 6 + sway, cy + 30, 44, 34, '#0F172A');
-      px(cx - 8 + sway, cy + 44, 48, 20, '#111827');
+    // Super Saiyan / Hero aura glow
+    if (r.aura) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(253,224,71,0.22)';
+      ctx.fillRect(cx - 8, cy - 10, 48, 76);
+      ctx.restore();
     }
 
-    // --- 2. Chair Back ---
+    // 1. Back Cape Layer
+    if (r.cape) {
+      const sway = Math.round(Math.sin(t * 3.0) * 2);
+      px(cx - 6 - padX + sway, cy + 30, 44 + padX * 2, 34, r.cape);
+    }
+
+    // 2. Chair Back
     px(cx - 4, cy + 24, 40, 38, '#1E293B');
     px(cx, cy + 28, 32, 30, '#334155');
 
-    // --- 3. Head & Neck Base (independent skinTone) ---
-    px(cx + 12, cy + 26, 8, 8, ch.skinTone);
-    px(cx + 4, cy + 4, 24, 24, isSpider ? '#DC2626' : ch.skinTone);
-    // Ear hints (hidden under cowl/mask)
-    if (!isSpider && !isBat) {
-      px(cx + 2, cy + 14, 2, 6, ch.skinTone);
-      px(cx + 28, cy + 14, 2, 6, ch.skinTone);
+    // 3. Torso / Outfit Layer (wider for Big Hulk / Thanos / Shrek / Baahubali!)
+    const tx = cx + 2 - padX;
+    const tw = 28 + padX * 2;
+    px(tx, cy + 32, tw, 30, r.top);
+    if (r.side && r.extra !== 'vest') {
+      px(tx, cy + 32, 5, 30, r.side);
+      px(tx + tw - 5, cy + 32, 5, 30, r.side);
     }
-
-    // --- 4. Outfit / Suit Layer ---
-    if (isSpider) {
-      px(cx + 2, cy + 32, 28, 30, '#2563EB'); // blue sides
-      px(cx + 6, cy + 32, 20, 30, '#DC2626'); // red torso
-      // Web lines
+    if (r.extra === 'web') {
+      px(cx + 6, cy + 32, 20, 30, '#DC2626');
       px(cx + 6, cy + 40, 20, 1, '#991B1B');
       px(cx + 6, cy + 48, 20, 1, '#991B1B');
       px(cx + 16, cy + 32, 1, 24, '#991B1B');
-      // Tiny chest spider emblem
       px(cx + 14, cy + 40, 4, 5, '#0F172A');
-      px(cx + 12, cy + 39, 2, 2, '#0F172A');
-      px(cx + 18, cy + 39, 2, 2, '#0F172A');
-    } else if (isSuper) {
-      px(cx + 2, cy + 32, 28, 30, '#2563EB');
-      // Gold belt
-      px(cx + 2, cy + 56, 28, 4, '#FACC15');
-      // 'S' Diamond Shield Emblem
+    } else if (r.extra === 'arc') {
+      // Glowing Iron Man / Cyborg arc reactor
+      px(cx + 12, cy + 38, 8, 8, '#38BDF8');
+      px(cx + 14, cy + 40, 4, 4, '#E0F2FE');
+      px(tx + 4, cy + 34, tw - 8, 2, r.accent || '#FACC15');
+    } else if (r.extra === 'super') {
+      px(tx, cy + 56, tw, 4, '#FACC15');
       px(cx + 10, cy + 36, 12, 10, '#FACC15');
       px(cx + 12, cy + 38, 8, 6, '#DC2626');
       px(cx + 14, cy + 39, 4, 2, '#FACC15');
-      px(cx + 14, cy + 42, 4, 1, '#FACC15');
-    } else if (isBat) {
-      px(cx + 2, cy + 32, 28, 30, '#334155');
-      px(cx + 4, cy + 34, 24, 20, '#1E293B');
-      // Yellow utility belt
-      px(cx + 2, cy + 54, 28, 5, '#FACC15');
-      px(cx + 12, cy + 54, 8, 5, '#EAB308');
-      // Bat oval emblem
+    } else if (r.extra === 'bat') {
+      px(tx, cy + 54, tw, 5, '#FACC15');
       px(cx + 10, cy + 38, 12, 6, '#FACC15');
       px(cx + 12, cy + 40, 8, 2, '#0F172A');
-      px(cx + 15, cy + 39, 2, 4, '#0F172A');
-    } else if (ch.outfit === 'sweater') {
-      px(cx + 2, cy + 32, 28, 30, '#0D9488');
-      px(cx + 2, cy + 44, 28, 4, '#99F6E4');
-    } else if (ch.outfit === 'jacket') {
-      px(cx + 2, cy + 32, 28, 30, '#1E293B');
-      px(cx + 12, cy + 32, 8, 30, '#F8FAFC');
-      px(cx + 10, cy + 32, 2, 30, '#F43F5E');
-      px(cx + 20, cy + 32, 2, 30, '#F43F5E');
-    } else if (ch.outfit === 'suit') {
-      px(cx + 2, cy + 32, 28, 30, '#0F172A');
-      px(cx + 12, cy + 32, 8, 18, '#F8FAFC');
-      px(cx + 15, cy + 34, 2, 16, '#DC2626');
+    } else if (r.extra === 'checkers') {
+      // Tanjiro green-black checkered haori
+      for (let rx = 0; rx < 6; rx++) {
+        for (let ry = 0; ry < 5; ry++) {
+          if ((rx + ry) % 2 === 0) px(tx + rx * 5, cy + 32 + ry * 6, 5, 6, '#16A34A');
+        }
+      }
+      px(cx + 12, cy + 32, 8, 30, '#111827');
+    } else if (r.extra === 'clouds') {
+      // Itachi Akatsuki red clouds!
+      px(tx + 4, cy + 38, 8, 4, '#DC2626');
+      px(tx + 6, cy + 36, 4, 2, '#DC2626');
+      px(tx + 18, cy + 48, 8, 4, '#DC2626');
+      px(tx + 20, cy + 46, 4, 2, '#DC2626');
+      px(cx + 8, cy + 30, 16, 4, '#DC2626');
+    } else if (r.extra === 'vest') {
+      // Kurta + sleeveless Nehru jacket (PM Modi / Mota Bhai!)
+      px(tx, cy + 32, 9, 30, r.side || '#F97316');
+      px(tx + tw - 9, cy + 32, 9, 30, r.side || '#F97316');
+      px(cx + 12, cy + 32, 8, 30, r.top || '#F8FAFC');
+      px(cx + 15, cy + 36, 2, 2, '#94A3B8');
+      px(cx + 15, cy + 42, 2, 2, '#94A3B8');
+    } else if (r.extra === 'lightning') {
+      px(cx + 13, cy + 36, 6, 4, '#FACC15');
+      px(cx + 15, cy + 40, 6, 4, '#FACC15');
+    } else if (r.extra === 'star') {
+      px(cx + 13, cy + 38, 6, 6, '#FFFFFF');
+      px(cx + 15, cy + 36, 2, 10, '#FFFFFF');
+    } else if (r.extra === 'groot') {
+      px(cx + 6, cy + 36, 3, 24, '#4D7C0F');
+      px(cx + 22, cy + 40, 4, 18, '#4D7C0F');
+    } else if (r.extra === 'hammer') {
+      px(tx + tw, cy + 40, 4, 18, '#78350F');
+      px(tx + tw - 3, cy + 34, 10, 7, '#CBD5E1');
+    } else if (r.extra === 'vader') {
+      px(cx + 11, cy + 38, 10, 10, '#334155');
+      px(cx + 13, cy + 40, 3, 3, '#EF4444');
+      px(cx + 17, cy + 40, 3, 3, '#38BDF8');
+    } else if (r.extra === 'bell') {
+      px(tx, cy + 32, tw, 3, '#DC2626');
+      px(cx + 13, cy + 34, 6, 6, '#FACC15');
     } else {
-      // Classic cozy dev hoodie
-      px(cx + 2, cy + 32, 28, 30, '#4F46E5');
-      px(cx + 8, cy + 32, 16, 4, '#3730A3');
-      px(cx + 13, cy + 36, 2, 10, '#E0E7FF');
-      px(cx + 17, cy + 36, 2, 10, '#E0E7FF');
+      // Classic clean collar/drawstrings
+      px(cx + 13, cy + 35, 2, 9, r.accent || '#E0E7FF');
+      px(cx + 17, cy + 35, 2, 9, r.accent || '#E0E7FF');
     }
 
-    // --- 5. Hair / Mask / Cowl Layer ---
+    // 4. Neck & Head Base
+    px(cx + 12, cy + 26, 8, 8, r.skin);
+    px(cx + 4, cy + 4, 24, 24, r.skin);
+
+    // 5. Hair / Mask / Cowl / Helmet
+    const hc = r.hairCol || '#38BDF8';
+    if (r.hair === 'spiky') {
+      px(cx + 2, cy - 2, 28, 10, hc);
+      px(cx + 4, cy - 6, 6, 6, hc);
+      px(cx + 14, cy - 7, 6, 7, hc);
+      px(cx + 23, cy - 5, 5, 5, hc);
+      px(cx + 2, cy + 6, 4, 10, hc);
+      px(cx + 26, cy + 6, 4, 10, hc);
+    } else if (r.hair === 'split') {
+      px(cx + 2, cy - 2, 14, 12, '#F8FAFC');
+      px(cx + 16, cy - 2, 14, 12, '#EF4444');
+    } else if (r.hair === 'bob') {
+      px(cx + 1, cy, 30, 10, hc);
+      px(cx + 1, cy + 8, 5, 20, hc);
+      px(cx + 26, cy + 8, 5, 20, hc);
+    } else if (r.hair === 'long') {
+      px(cx + 1, cy - 1, 30, 11, hc);
+      px(cx - 1, cy + 6, 6, 26, hc);
+      px(cx + 27, cy + 6, 6, 26, hc);
+    } else if (r.hair === 'curl') {
+      px(cx + 2, cy, 28, 8, hc);
+      px(cx + 2, cy + 6, 4, 8, hc);
+      px(cx + 26, cy + 6, 4, 8, hc);
+      px(cx + 14, cy + 8, 4, 4, hc);
+      px(cx + 12, cy + 10, 3, 2, hc);
+    } else if (r.hair === 'hood') {
+      px(cx, cy - 2, 32, 30, hc);
+      px(cx + 4, cy + 6, 24, 22, r.skin);
+    } else if (r.hair === 'cowl') {
+      px(cx + 4, cy - 6, 5, 12, hc);
+      px(cx + 23, cy - 6, 5, 12, hc);
+      px(cx + 4, cy + 2, 24, 18, hc);
+      px(cx + 6, cy + 20, 20, 8, r.skin);
+    } else if (r.hair === 'horns') {
+      px(cx + 4, cy + 2, 24, 8, '#15803D');
+      px(cx + 6, cy - 8, 4, 12, '#FACC15');
+      px(cx + 22, cy - 8, 4, 12, '#FACC15');
+    } else if (r.hair === 'helmet') {
+      px(cx + 2, cy, 28, 12, r.hairCol || '#DC2626');
+      px(cx + 2, cy + 10, 4, 16, r.top);
+      px(cx + 26, cy + 10, 4, 16, r.top);
+    } else if (r.hair === 'bark') {
+      // Groot flat-top jagged wood crown + tiny leaf!
+      px(cx + 4, cy - 4, 5, 10, '#78350F');
+      px(cx + 11, cy - 7, 6, 12, '#78350F');
+      px(cx + 19, cy - 5, 5, 10, '#78350F');
+      px(cx + 25, cy - 2, 4, 6, '#22C55E');
+    } else if (r.hair === 'cat-ears' || r.hair === 'pika') {
+      px(cx + 4, cy - 6, 6, 10, hc);
+      px(cx + 22, cy - 6, 6, 10, hc);
+      if (r.hair === 'pika') { px(cx + 4, cy - 6, 6, 3, '#0F172A'); px(cx + 22, cy - 6, 6, 3, '#0F172A'); }
+      px(cx + 2, cy + 2, 28, 7, hc);
+    } else if (r.hair === 'hat' || r.hair === 'cap') {
+      px(cx - 2, cy + 2, 36, 4, hc);
+      px(cx + 4, cy - 4, 24, 7, hc);
+    } else if (r.hair === 'wizard') {
+      px(cx - 2, cy + 4, 36, 4, hc);
+      px(cx + 6, cy - 8, 20, 12, hc);
+      px(cx + 12, cy - 14, 8, 8, hc);
+    } else if (r.hair === 'yoda' || r.hair === 'ogre') {
+      px(cx - 6, cy + 10, 10, 5, r.skin);
+      px(cx + 28, cy + 10, 10, 5, r.skin);
+    } else if (r.hair === 'bandana') {
+      px(cx + 2, cy, 28, 8, hc);
+      px(cx + 26, cy + 6, 6, 10, '#1E293B');
+    } else if (r.hair === 'antenna') {
+      px(cx + 15, cy - 8, 2, 12, '#64748B');
+      px(cx + 13, cy - 10, 6, 4, hc);
+    } else if (r.hair === 'boar') {
+      px(cx + 2, cy - 2, 28, 20, hc);
+      px(cx + 2, cy + 16, 4, 8, '#F8FAFC');
+      px(cx + 26, cy + 16, 4, 8, '#F8FAFC');
+    } else if (r.hair === 'buzz') {
+      px(cx + 4, cy + 2, 24, 6, hc);
+    }
     if (isSpider) {
-      // Red mask webbing lines
       px(cx + 4, cy + 10, 24, 1, '#991B1B');
       px(cx + 4, cy + 22, 24, 1, '#991B1B');
       px(cx + 16, cy + 4, 1, 24, '#991B1B');
-    } else if (isBat) {
-      // Batman cowl + pointed ears + exposed jawline
-      px(cx + 4, cy - 6, 5, 12, '#0F172A');
-      px(cx + 23, cy - 6, 5, 12, '#0F172A');
-      px(cx + 4, cy + 2, 24, 18, '#0F172A');
-      px(cx + 6, cy + 20, 20, 8, ch.skinTone);
-    } else {
-      const hc = ch.hairColor || '#38BDF8';
-      if (ch.hairStyle === 'spiky') {
-        px(cx + 2, cy - 2, 28, 10, hc);
-        px(cx + 4, cy - 6, 6, 6, hc);
-        px(cx + 14, cy - 7, 6, 7, hc);
-        px(cx + 23, cy - 5, 5, 5, hc);
-        px(cx + 2, cy + 6, 4, 10, hc);
-        px(cx + 26, cy + 6, 4, 10, hc);
-      } else if (ch.hairStyle === 'bob') {
-        px(cx + 1, cy, 30, 10, hc);
-        px(cx + 1, cy + 8, 5, 20, hc);
-        px(cx + 26, cy + 8, 5, 20, hc);
-      } else if (ch.hairStyle === 'hood') {
-        px(cx, cy - 2, 32, 30, '#3730A3');
-        px(cx + 4, cy + 4, 24, 24, ch.skinTone);
-      } else if (ch.hairStyle === 'curl') {
-        // Classic Superman hair + iconic forehead curl!
-        px(cx + 2, cy, 28, 8, hc);
-        px(cx + 2, cy + 6, 4, 8, hc);
-        px(cx + 26, cy + 6, 4, 8, hc);
-        px(cx + 14, cy + 8, 4, 4, hc);
-        px(cx + 12, cy + 10, 3, 2, hc);
-      } else {
-        // Buzz cut
-        px(cx + 4, cy + 2, 24, 6, hc);
-      }
+    }
+    if (r.headband) {
+      px(cx + 3, cy + 6, 26, 4, r.headband);
+      px(cx + 11, cy + 6, 10, 4, '#CBD5E1');
+    }
+    if (r.scar) {
+      px(cx + 8, cy + 8, 3, 5, r.scar);
+    }
+    if (r.earrings) {
+      px(cx + 2, cy + 20, 2, 5, '#F8FAFC');
+      px(cx + 28, cy + 20, 2, 5, '#F8FAFC');
     }
 
-    // --- 6. Dynamic Eyes / Spider-Man Lenses Layer ---
+    // 6. Dynamic Eyes / Lenses Layer
     const eyeY = cy + 14;
-    if (isSpider) {
-      // Expressive Spider-Man mask lenses (narrow slightly in focus/errors!)
+    if (r.blindfold) {
+      px(cx + 3, eyeY - 1, 26, 7, r.blindfold);
+    } else if (r.eyes === 'spidey') {
       const squint = state.mood === 'focus' || state.mood === 'errors' || state.mood === 'fire' ? 1 : 0;
       px(cx + 6, eyeY - 1 + squint, 8, 7 - squint, '#0F172A');
       px(cx + 18, eyeY - 1 + squint, 8, 7 - squint, '#0F172A');
       px(cx + 7 + (gx > 0 ? 1 : 0), eyeY + squint, 6, 5 - squint, '#FFFFFF');
       px(cx + 19 + (gx < 0 ? 0 : 1), eyeY + squint, 6, 5 - squint, '#FFFFFF');
-    } else if (isBat) {
-      // Crisp glowing white cowl slits
-      px(cx + 8, eyeY + 1, 5, 3, isBlinking ? '#0F172A' : '#F8FAFC');
-      px(cx + 19, eyeY + 1, 5, 3, isBlinking ? '#0F172A' : '#F8FAFC');
+    } else if (r.eyes === 'bat' || r.eyes === 'glow-white') {
+      px(cx + 8, eyeY + 1, 5, 3, isBlinking ? '#0F172A' : '#FFFFFF');
+      px(cx + 19, eyeY + 1, 5, 3, isBlinking ? '#0F172A' : '#FFFFFF');
+    } else if (r.eyes === 'glow-cyan') {
+      px(cx + 7, eyeY + 1, 6, 3, isBlinking ? '#0F172A' : '#38BDF8');
+      px(cx + 19, eyeY + 1, 6, 3, isBlinking ? '#0F172A' : '#38BDF8');
+    } else if (r.eyes === 'glow-red' || r.eyes === 'sharingan') {
+      px(cx + 7, eyeY, 6, 5, isBlinking ? '#0F172A' : '#EF4444');
+      px(cx + 19, eyeY, 6, 5, isBlinking ? '#0F172A' : '#EF4444');
+      if (r.eyes === 'sharingan' && !isBlinking) {
+        px(cx + 9 + gx, eyeY + 1 + gy, 2, 2, '#0F172A');
+        px(cx + 21 + gx, eyeY + 1 + gy, 2, 2, '#0F172A');
+      }
+    } else if (r.eyes === 'cyborg') {
+      px(cx + 7, eyeY, 6, 6, '#FFFFFF');
+      px(cx + 9 + gx, eyeY + 2 + gy, 3, 3, '#0F172A');
+      px(cx + 19, eyeY + 1, 6, 4, '#EF4444');
+    } else if (r.eyes === 'visor-t') {
+      px(cx + 6, eyeY + 1, 20, 3, '#0F172A');
+      px(cx + 14, eyeY + 1, 4, 10, '#0F172A');
+    } else if (r.eyes === 'tiny-dark') {
+      px(cx + 9 + gx, eyeY + 1 + gy, 3, 3, '#0F172A');
+      px(cx + 20 + gx, eyeY + 1 + gy, 3, 3, '#0F172A');
     } else if (isBlinking) {
       px(cx + 8, eyeY + 2, 5, 2, '#0F172A');
       px(cx + 19, eyeY + 2, 5, 2, '#0F172A');
-    } else if (state.mood === 'bugSlayed' || state.mood === 'commit') {
-      // Happy celebration arcs
-      px(cx + 8, eyeY + 1, 5, 2, '#0F172A');
-      px(cx + 7, eyeY + 3, 2, 2, '#0F172A');
-      px(cx + 19, eyeY + 1, 5, 2, '#0F172A');
-      px(cx + 23, eyeY + 3, 2, 2, '#0F172A');
     } else {
-      // White sclera + smoothly tracking pupils!
       px(cx + 7, eyeY, 6, 6, '#FFFFFF');
       px(cx + 19, eyeY, 6, 6, '#FFFFFF');
       px(cx + 9 + gx, eyeY + 2 + gy, 3, 3, '#0F172A');
@@ -803,40 +964,60 @@
       px(cx + 21 + gx, eyeY + 2 + gy, 1, 1, '#FFFFFF');
     }
 
-    // Subtle smile (when not masked)
-    if (!isSpider) {
-      px(cx + 13, cy + 23, 6, 2, state.mood === 'errors' || state.mood === 'fire' ? '#7F1D1D' : '#B45309');
+    // Whiskers / Beards / Mustaches / Face masks
+    if (r.whiskers) {
+      px(cx + 5, cy + 20, 4, 1, '#0F172A');
+      px(cx + 5, cy + 22, 4, 1, '#0F172A');
+      px(cx + 23, cy + 20, 4, 1, '#0F172A');
+      px(cx + 23, cy + 22, 4, 1, '#0F172A');
+    }
+    if (r.facemask) {
+      px(cx + 4, cy + 19, 24, 9, r.facemask);
+    } else if (r.beard === 'white-beard' || r.beard === 'silver-beard') {
+      const bc = r.beard === 'white-beard' ? '#F8FAFC' : '#CBD5E1';
+      px(cx + 5, cy + 20, 22, 9, bc);
+      px(cx + 9, cy + 28, 14, 4, bc);
+      px(cx + 13, cy + 22, 6, 2, '#94A3B8');
+    } else if (r.beard === 'full-dark' || r.beard === 'full-brown') {
+      const bc = r.beard === 'full-dark' ? '#1E293B' : '#78350F';
+      px(cx + 5, cy + 21, 22, 8, bc);
+      px(cx + 13, cy + 23, 6, 2, '#0F172A');
+    } else if (r.beard === 'goatee') {
+      px(cx + 12, cy + 23, 8, 6, '#1E293B');
+    } else if (r.mustache) {
+      px(cx + 11, cy + 21, 10, 3, r.mustache);
+    } else if (r.bamboo) {
+      px(cx + 9, cy + 22, 14, 4, '#22C55E');
+    } else if (!isSpider && !r.extra?.includes('vader')) {
+      px(cx + 13, cy + 23, 6, 2, r.extra === 'joker-smile' ? '#DC2626' : '#B45309');
     }
 
-    // --- 7. Accessories Layer ---
-    if (!isSpider && !isBat) {
-      if (ch.accessory === 'glasses') {
-        px(cx + 6, eyeY - 1, 8, 8, 'rgba(15,23,42,0.2)');
-        px(cx + 18, eyeY - 1, 8, 8, 'rgba(15,23,42,0.2)');
-        px(cx + 6, eyeY - 1, 8, 1, '#0F172A');
-        px(cx + 18, eyeY - 1, 8, 1, '#0F172A');
-        px(cx + 14, eyeY + 2, 4, 1, '#0F172A');
-      } else if (ch.accessory === 'headphones') {
-        px(cx + 2, cy + 2, 28, 3, '#00F5D4');
-        px(cx - 1, cy + 10, 5, 10, '#00F5D4');
-        px(cx + 28, cy + 10, 5, 10, '#00F5D4');
-      } else if (ch.accessory === 'mask') {
-        px(cx + 5, cy + 19, 22, 9, '#1E293B');
-        px(cx + 9, cy + 22, 14, 2, '#00F5D4');
-      } else if (ch.accessory === 'visor') {
-        px(cx + 5, eyeY, 22, 5, 'rgba(0,245,212,0.55)');
-        px(cx + 5, eyeY, 22, 1, '#00F5D4');
-      }
+    // 7. Accessories (glasses, sunglasses, headphones, visor)
+    if (r.sunglasses) {
+      px(cx + 6, eyeY - 1, 9, 6, '#0F172A');
+      px(cx + 17, eyeY - 1, 9, 6, '#0F172A');
+      px(cx + 15, eyeY + 1, 2, 1, '#0F172A');
+    } else if (r.acc === 'glasses') {
+      px(cx + 6, eyeY - 1, 8, 7, 'rgba(15,23,42,0.14)');
+      px(cx + 18, eyeY - 1, 8, 7, 'rgba(15,23,42,0.14)');
+      px(cx + 6, eyeY - 1, 8, 1, '#0F172A');
+      px(cx + 18, eyeY - 1, 8, 1, '#0F172A');
+      px(cx + 14, eyeY + 2, 4, 1, '#0F172A');
+    } else if (r.acc === 'headphones') {
+      px(cx + 2, cy + 2, 28, 3, '#00F5D4');
+      px(cx - 1, cy + 10, 5, 10, '#00F5D4');
+      px(cx + 28, cy + 10, 5, 10, '#00F5D4');
+    } else if (r.acc === 'visor') {
+      px(cx + 5, eyeY, 22, 5, 'rgba(0,245,212,0.55)');
+      px(cx + 5, eyeY, 22, 1, '#00F5D4');
     }
 
-    // --- 8. Typing Hands / High-Five / Coffee Sip Animation ---
-    const handColor = isSpider ? '#DC2626' : isBat ? '#1E293B' : ch.skinTone;
+    // 8. Typing Hands / High-Five / Sip
+    const handColor = isSpider ? '#DC2626' : isBat ? '#1E293B' : r.skin;
     if (isSipping) {
       px(cx + 10, cy + 20, 12, 12, '#F8FAFC');
       px(cx + 22, cy + 22, 6, 8, handColor);
-      for (let i = 0; i < 2; i++) {
-        px(cx + 12 + i * 4, cy + 14 - ((t * 14 + i * 6) % 10), 2, 3, 'rgba(226,232,240,0.75)');
-      }
+      for (let i = 0; i < 2; i++) px(cx + 12 + i * 4, cy + 14 - ((t * 14 + i * 6) % 10), 2, 3, 'rgba(226,232,240,0.75)');
     } else if (highFiveAge >= 0 && highFiveAge < 0.7) {
       px(cx + 30, cy + 10 - Math.round(Math.sin(highFiveAge * Math.PI) * 10), 10, 10, handColor);
     } else {
@@ -865,10 +1046,32 @@
     for (let i = game.bugs.length - 1; i >= 0; i--) {
       const b = game.bugs[i];
       b.y += b.vy * dt;
-      px(b.x - 6, b.y - 4, 12, 8, '#FF4D6D');
-      px(b.x - 8, b.y - 1, 16, 2, '#FFE066');
-      px(b.x - 3, b.y - 6, 6, 2, '#0F172A');
-      if (b.y > 148) game.bugs.splice(i, 1);
+      const wiggle = Math.round(Math.sin(nowMs * 0.02 + i * 2) * 2);
+      const wingFlap = Math.sin(nowMs * 0.035 + i) > 0;
+      const bx = Math.round(b.x + Math.sin(nowMs * 0.004 + i) * 3);
+      const by = Math.round(b.y);
+      // Translucent buzzing wings
+      px(bx - 10, by - (wingFlap ? 4 : 2), 6, 4, 'rgba(186,230,253,0.55)');
+      px(bx + 4, by - (wingFlap ? 4 : 2), 6, 4, 'rgba(186,230,253,0.55)');
+      // 6 animated wiggling beetle legs
+      px(bx - 8, by - 1 + wiggle, 3, 1, '#0F172A');
+      px(bx + 5, by - 1 - wiggle, 3, 1, '#0F172A');
+      px(bx - 9, by + 2 - wiggle, 4, 1, '#0F172A');
+      px(bx + 5, by + 2 + wiggle, 4, 1, '#0F172A');
+      px(bx - 8, by + 5 + wiggle, 3, 1, '#0F172A');
+      px(bx + 5, by + 5 - wiggle, 3, 1, '#0F172A');
+      // Dark iridescent chitin body + wing seam
+      px(bx - 5, by - 3, 10, 10, '#1E293B');
+      px(bx - 4, by - 4, 8, 12, '#0F172A');
+      px(bx - 3, by - 1, 6, 7, '#059669');
+      px(bx, by - 1, 1, 7, '#0F172A');
+      // Head, glowing red eyes & twitching antennae
+      px(bx - 3, by + 6, 6, 3, '#0F172A');
+      px(bx - 2, by + 7, 1, 2, '#FF4D6D');
+      px(bx + 1, by + 7, 1, 2, '#FF4D6D');
+      px(bx - 4 + (wiggle > 0 ? -1 : 0), by + 9, 2, 2, '#34D399');
+      px(bx + 2 + (wiggle > 0 ? 1 : 0), by + 9, 2, 2, '#34D399');
+      if (b.y > 152) game.bugs.splice(i, 1);
     }
   }
 
@@ -953,6 +1156,14 @@
     vscode.postMessage({ type: 'setCharacter', character: next });
   }
 
+  canvas.addEventListener('pointerleave', () => { lastPointerMs = 0; });
+
+  if (charSearch) {
+    charSearch.addEventListener('input', (ev) => {
+      charQuery = ev.target.value || '';
+      renderCharCatalogUI();
+    });
+  }
   if (btnCloseWardrobe) btnCloseWardrobe.addEventListener('click', closeWardrobe);
   if (wardrobeModal) {
     wardrobeModal.addEventListener('click', (ev) => {
@@ -1017,13 +1228,27 @@
       state = ev.data.payload;
       renderUI();
       if (state.toast) showToast(state.toast);
-    } else if (ev.data.type === 'cursorMove') {
-      // Editor cursor drives eyes whenever mouse isn't actively hovering inside the webview!
-      if (Date.now() - lastPointerMs > 1200) {
+    } else if (ev.data.type === 'catalog') {
+      catalog = Array.isArray(ev.data.characters) ? ev.data.characters : [];
+      categories = Array.isArray(ev.data.categories) ? ev.data.categories : categories;
+      renderCharCatalogUI();
+    } else if (ev.data.type === 'globalMouse') {
+      // Whole-IDE mouse position (screen-normalized 0..1) drives eyes smoothly when outside canvas!
+      if (Date.now() - lastPointerMs > 300) {
         const nx = Number(ev.data.nx);
         const ny = Number(ev.data.ny);
         if (Number.isFinite(nx) && Number.isFinite(ny)) {
-          gazeTarget = { x: (nx - 0.5) * 2, y: (ny - 0.5) * 2 };
+          lastGlobalMs = Date.now();
+          gazeTarget = { x: (nx - 0.16) * 2.2, y: (ny - 0.5) * 2 };
+        }
+      }
+    } else if (ev.data.type === 'cursorMove') {
+      // Active editor cursor always takes subtle focus right after typing!
+      if (Date.now() - lastPointerMs > 300) {
+        const nx = Number(ev.data.nx);
+        const ny = Number(ev.data.ny);
+        if (Number.isFinite(nx) && Number.isFinite(ny)) {
+          gazeTarget = { x: (nx - 0.25) * 2, y: (ny - 0.5) * 2 };
         }
       }
     } else if (ev.data.type === 'openWardrobe') {
