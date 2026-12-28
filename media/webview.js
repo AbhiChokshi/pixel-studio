@@ -1548,13 +1548,17 @@
 
   const AUDIO_LABELS = {
     off: 'Sound off',
-    rain: 'Window Rain',
-    lofi: 'Lo-Fi Study',
-    chillhop: 'Chillhop Beats',
-    ambient: 'Space Ambient',
-    fireplace: 'Night Cabin',
-    cafe: 'Rainy Cafe',
-    ncs: 'NCS Pulse (124 BPM)',
+    rain: 'Rain',
+    lofi: 'Lo-Fi',
+    chillhop: 'Chillhop',
+    cafe: 'Cafe',
+    ambient: 'Ambient',
+    fireplace: 'Fireplace',
+    piano: 'Piano',
+    ocean: 'Ocean',
+    forest: 'Forest',
+    synthwave: 'Synthwave',
+    beats: 'Beats',
   };
 
   function cycleStudioAudio() {
@@ -1565,10 +1569,17 @@
   }
 
   if (audioVolEl) {
+    const savedState = (typeof vscode.getState === 'function' && vscode.getState()) || {};
+    if (typeof savedState.audioVol === 'number') {
+      audioVolEl.value = String(savedState.audioVol);
+      if (audioVolPctEl) audioVolPctEl.textContent = `${savedState.audioVol}%`;
+      if (window.StudioAudio) window.StudioAudio.setVolume(savedState.audioVol / 100);
+    }
     audioVolEl.addEventListener('input', (ev) => {
       const pct = Number(ev.target.value) || 0;
       if (audioVolPctEl) audioVolPctEl.textContent = `${pct}%`;
       if (window.StudioAudio) window.StudioAudio.setVolume(pct / 100);
+      if (typeof vscode.setState === 'function') vscode.setState({ ...(vscode.getState() || {}), audioVol: pct });
     });
   }
 

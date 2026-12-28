@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+- **Static-Free Audio Engine Rewrite (`media/audio.js`):** Eliminated harsh continuous `2600–3200 Hz` pink-noise hiss & uncrossfaded loop pops causing static in Rain/Lo-Fi/Chillhop. Added seamless cosine-crossfaded peak-normalized noise buffers, a warm master lowpass + dynamics compressor, muted low-passed rain + soft droplets, sparse dust ticks, and smooth electric piano + brushed kit.
+- **Renamed `NCS Pulse (124 BPM)` → `Beats`** for simpler, cleaner naming.
+- **4 New Relaxing Modes (12 total incl. `Off`):** Added **`Piano`**, **`Ocean`**, **`Forest`**, and **`Synthwave`** alongside `Rain`, `Lo-Fi`, `Chillhop`, `Cafe`, `Ambient`, `Fireplace`, and `Beats`.
+- **Persisted Volume Slider:** Saves your chosen volume across reloads via `vscode.getState()`.
+
 ## 0.11.0
 - **Rebranded Display Name to `Pixel Studio`:** Updated Marketplace title, search keywords, command categories, and editor tab title to `Pixel Studio` (internal ID `abofficial.devdiorama` kept intact to preserve saved XP, streaks, and desk nameplate).
 - **8 Offline Procedural Music Modes (`media/audio.js`):** Expanded sound engine from 2 modes to 8 (`Off`, `Rain`, `Lo-Fi`, `Chillhop`, `Ambient`, `Fireplace`, `Cafe`, `NCS` 124 BPM melodic pulse), plus inline Music selector pills and Volume slider inside Wardrobe.

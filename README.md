@@ -2,9 +2,9 @@
 
 # Pixel Studio
 
-**Living `320×200` pixel rooftop workspace for VS Code, Antigravity IDE, Cursor, Windsurf & Kiro — 36 handcrafted characters with live eye tracking, custom desk nameplate, 8 offline music modes (Lo-Fi, Chillhop, Ambient, Fireplace, Rain, Cafe & NCS-style synth), 1,096 unique cycling quotes, multi-repo Git radar, Pomodoro focus sprints, 7-day heatmap, and bug-zap mini-game.**
+**Living `320×200` pixel rooftop workspace for VS Code, Antigravity IDE, Cursor, Windsurf & Kiro — 36 handcrafted characters with live eye tracking, custom desk nameplate, 11 smooth offline music & nature modes (Rain, Lo-Fi, Chillhop, Cafe, Ambient, Fireplace, Piano, Ocean, Forest, Synthwave & Beats), 1,096 unique cycling quotes, multi-repo Git radar, Pomodoro focus sprints, 7-day heatmap, and bug-zap mini-game.**
 
-[![Version](https://img.shields.io/badge/version-0.11.0-00F5D4.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.12.0-00F5D4.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-38BDF8.svg)](LICENSE)
 [![Deps](https://img.shields.io/badge/deps-0-brightgreen.svg)](package.json)
 [![Offline](https://img.shields.io/badge/offline-100%25-A78BFA.svg)](#music-modes)
@@ -14,21 +14,25 @@
 
 ---
 
-## What's Inside (`v0.11.0`)
+## What's Inside (`v0.12.0`)
 
 - **36 Handcrafted Pixel-Art Characters + Live Eyeball Tracking:** Crisp `2×` integer-scaled sprites with real moving pupils, Sharingan cores, visor glows, catchlights, and natural blinking across Heroes, Anime, Desi, Movies, and Memes — including **Captain America, Iron Man, Groot, Big Hulk, Thor, Spider-Man, Superman, Batman, Deadpool, Wolverine, Pikachu, Doraemon, Tanjiro, Itachi, Naruto, Sasuke, Kakashi, Gojo Satoru, Luffy, Zoro, Goku, Super Saiyan, Saitama, PM Modi Ji, Mota Bhai, Babu Rao, Darth Vader, Master Yoda, Mario, Sonic, Shrek, Harry Potter, Tux, Rubber Duck, Neko Dev**, and **Default Dev** — plus a **Custom Mix** paper-doll builder.
 - **Non-Blocking Inline Wardrobe:** Search and switch characters live with the canvas pinned right above (or beside in Terminal/wide mode), with clearly separated category filter tabs and results.
 - **Custom Desk Front Nameplate:** Write up to 32 characters directly on the desk across **5 styles** (`Clean`, `Neon`, `Wood`, `Brass`, `Glass`), **4 sizes** (`Small`, `Med`, `Wide`, `Full`), **5 fonts** (`Pixel`, `Sans`, `Serif`, `Bold`, `Italic`), and 9 color swatches + custom picker.
-- **8 Offline Procedural Music & Ambience Modes (`media/audio.js`):** Zero MP3s, zero network calls, zero copyrighted audio — pick any mode right in Wardrobe (with live Volume slider) or cycle from the toolbar icon:
+- **11 Offline Procedural Music & Nature Modes (`media/audio.js`):** Zero MP3s, zero static hiss, zero network calls — crossfaded noise beds + soft dynamics compressor, inline selector & persisted Volume slider inside Wardrobe:
   | Mode | Vibe |
   | --- | --- |
-  | **Rain** | Filtered pink noise window rain with soft swell |
-  | **Lo-Fi** | Warm maj7 chord pad, mellow bass & vinyl crackle |
-  | **Chillhop** | 82 BPM dusty boom-bap groove + jazzy chords |
-  | **Ambient** | Slow evolving detuned space pads & gentle air |
-  | **Fireplace** | Deep hearth rumble & crackling wood sparks |
-  | **Cafe** | Soft window rain blended with warm Lo-Fi chords |
-  | **NCS** | 124 BPM uplifting procedural melodic electronic pulse |
+  | **Rain** | Warm muffled night rain with soft glass droplets |
+  | **Lo-Fi** | Smooth Rhodes maj7 chords, mellow bass & sparse vinyl dust |
+  | **Chillhop** | Silky 80 BPM groove with electric piano & brushed kit |
+  | **Cafe** | Soft window rain blended with warm Lo-Fi keys |
+  | **Ambient** | Slow evolving detuned space pads |
+  | **Fireplace** | Deep warm hearth rumble & gentle wood pops |
+  | **Piano** | Relaxing felt-piano pentatonic arpeggios |
+  | **Ocean** | Slow rolling shoreline waves every ~8.7 seconds |
+  | **Forest** | Soft tree breeze & occasional distant bird chirps |
+  | **Synthwave** | Dreamy 92 BPM retro night-drive pads & pulsing bass |
+  | **Beats** | Uplifting melodic electronic pulse |
 - **IDE-Wide Eye Tracking:**
   - **Windows:** Multi-monitor `Screen::FromPoint` PowerShell helper (automatic).
   - **Linux X11 / XWayland:** Per-monitor 25Hz `XQueryPointer` helper (automatic).
@@ -53,10 +57,10 @@
 
 ```bash
 npm test          # runs pure logic & sprite integrity tests
-npm run package   # outputs devdiorama-0.11.0.vsix (~145 KB, 0 deps)
+npm run package   # outputs devdiorama-0.12.0.vsix (~148 KB, 0 deps)
 ```
 
-Extensions → `...` → **Install from VSIX…** → `devdiorama-0.11.0.vsix` (VS Code, Antigravity IDE, Cursor, Windsurf, Kiro, and VSCodium).
+Extensions → `...` → **Install from VSIX…** → `devdiorama-0.12.0.vsix` (VS Code, Antigravity IDE, Cursor, Windsurf, Kiro, and VSCodium).
 
 *(Note: Package identifier remains `abofficial.devdiorama` to preserve saved XP, streaks, quests, and nameplate preferences across updates.)*
 

@@ -180,7 +180,7 @@ class DevDioramaController {
     this.sessionCommits = 0;
 
     this.rotateQuote('idle', true);
-    this.logEvent('Pixel Studio v0.11.0 ready', 0);
+    this.logEvent('Pixel Studio v0.12.0 ready', 0);
     this.updateStatusBar();
   }
 
