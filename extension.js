@@ -215,15 +215,15 @@ class DevDioramaController {
     overflow-x: hidden; overflow-y: ${isFull ? 'auto' : 'hidden'};
   }
   .wrap {
-    padding: ${isTab ? '16px' : isFull ? '8px' : '6px'};
+    padding: ${isTab ? '16px' : '0'};
     max-width: ${isTab ? '760px' : 'none'};
     margin: ${isTab ? '0 auto' : '0'};
-    display: flex; flex-direction: column; gap: ${isFull ? '8px' : '5px'};
+    display: flex; flex-direction: column; gap: ${isTab ? '8px' : '2px'};
   }
   .stage {
-    position: relative; width: 100%; border-radius: 8px; overflow: hidden;
-    border: 1px solid var(--vscode-widget-border, rgba(148,163,184,0.28));
-    box-shadow: 0 4px 14px rgba(0,0,0,0.3); cursor: pointer;
+    position: relative; width: 100%; border-radius: ${isTab ? '8px' : '0'}; overflow: hidden;
+    border: ${isTab ? '1px solid var(--vscode-widget-border, rgba(148,163,184,0.28))' : 'none'};
+    box-shadow: ${isTab ? '0 4px 14px rgba(0,0,0,0.3)' : 'none'}; cursor: pointer;
   }
   canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
   .chip {
@@ -322,16 +322,16 @@ class DevDioramaController {
 </head>
 <body data-mode="${mode}">
   <div class="wrap">
-    <div class="stage" id="stage" title="Click coder/avatar (high-five), Mochi the cat (pet), mug (refill), or lamp (palette)!">
+    <div class="stage" id="stage" title="Click avatar (high-five), Mochi (pet), mug (refill), or lamp (palette)">
       <canvas id="scene" width="200" height="125"></canvas>
       <div class="chip mood-chip" id="moodChip">IDLE</div>
       <div class="chip toast" id="toast"></div>
       <div class="game-badge" id="gameBadge"><span id="gameScore">BUGS 0</span><span id="gameTime">20s</span></div>
     </div>
 
-    ${isFull ? `
+    ${isTab ? `
     <div class="nudge" id="eyeNudge">
-      <span>👀 20-20-20 break: look far away 20s + sip water</span>
+      <span>20-20-20 eye break — look far away 20s</span>
       <button id="btnEyeDone">Done +10 XP</button>
     </div>
 
@@ -341,7 +341,6 @@ class DevDioramaController {
           <div class="rank" id="rankTitle">Lv.1 Pixel Apprentice</div>
           <div class="sub" id="xpMeta">0 XP · 40 to next · 0d streak</div>
         </div>
-        ${isTab ? '' : '<button id="btnTab" title="Open big Studio view in editor tab">⤢</button>'}
       </div>
       <div class="xpbar"><div class="xpfill" id="xpfill"></div></div>
       <div class="kpi-grid">
@@ -353,19 +352,8 @@ class DevDioramaController {
       <input class="goal-input" id="goalInput" type="text" maxlength="80" placeholder="Today's #1 ship goal..." />
     </div>
 
-    <div class="actions">
-      <button id="btnFocus" title="25m Focus Sprint">🎯 Focus</button>
-      <button id="btnGame" title="20s Bug Zap Mini-Game">🕹 Bugs</button>
-      <button id="btnAudio" title="Cycle offline rain / lo-fi synth">🔇 Sound</button>
-      <button id="btnAvatar" title="Switch pixel avatar">🧑 Avatar</button>
-      <button id="btnCoffee" title="Refill coffee mug">☕ Brew</button>
-      <button id="btnCat" title="Pet Mochi the cat">🐾 Pet</button>
-      <button id="btnTheme" title="Cycle 5 palettes">◐ Theme</button>
-      <button id="btnMotion" title="Pause / resume motion">⏸ Still</button>
-    </div>
-
     <div class="card quote-card" id="quoteRow" title="Click for another fresh quote">
-      <div class="section-title"><span>Studio Dispatch</span><span id="quoteMood">IDLE</span></div>
+      <div class="section-title"><span>Dispatch</span><span id="quoteMood">IDLE</span></div>
       <div class="quote" id="quote"></div>
     </div>
 
@@ -374,9 +362,8 @@ class DevDioramaController {
         <div class="section-title"><span>Git Radar</span><span id="repoCount">0 repos</span></div>
         <div class="repos" id="repos"><span class="sub">Scanning workspace...</span></div>
       </div>
-
       <div class="card">
-        <div class="section-title"><span>7-Day XP Heatmap</span><span id="streakLabel">0d streak</span></div>
+        <div class="section-title"><span>7-Day XP</span><span id="streakLabel">0d streak</span></div>
         <div class="heatmap" id="heatmap"></div>
       </div>
     </div>
@@ -386,7 +373,6 @@ class DevDioramaController {
         <div class="section-title"><span>Session Quests</span><span id="questCount">0/6</span></div>
         <div id="quests" style="display:flex;flex-direction:column;gap:5px;"></div>
       </div>
-
       <div class="card">
         <div class="section-title"><span>Trophies</span><span id="badgeCount">0/8</span></div>
         <div class="badges" id="badges"></div>
@@ -394,22 +380,14 @@ class DevDioramaController {
     </div>
 
     <div class="card">
-      <div class="section-title"><span>Live Feed</span><span id="slayStat">⚔ 0 · 🚀 0</span></div>
+      <div class="section-title"><span>Activity</span><span id="slayStat">0 fixed · 0 commits</span></div>
       <div class="feed" id="feed"></div>
     </div>
     ` : `
-    <div class="xpbar"><div class="xpfill" id="xpfill"></div></div>
-    <div class="hud">
-      <span id="stats">WPM 0  ✓0  LV1</span>
-      <div class="actions-compact">
-        <button id="btnFocus" title="25m Focus">🎯</button>
-        <button id="btnAudio" title="Rain / Lo-Fi">🔇</button>
-        <button id="btnTheme" title="Cycle Theme">◐</button>
-        <button id="btnMotion" title="Pause / resume">⏸</button>
-      </div>
-    </div>
-    <div class="quote-row" id="quoteRow">
-      <span class="quote" id="quote" title="Click for next quote"></span>
+    <div class="xpbar" style="height:2px;border-radius:0;"><div class="xpfill" id="xpfill"></div></div>
+    <div class="hud" style="padding:2px 2px 0;">
+      <span id="stats" style="font-size:9.5px;opacity:0.78;">WPM 0 · LV 1</span>
+      <span id="quote" title="Click for next quote" style="font-size:9.5px;font-style:italic;opacity:0.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;max-width:58%;text-align:right;"></span>
     </div>
     `}
   </div>
@@ -778,10 +756,30 @@ function activate(context) {
     vscode.commands.registerCommand('devdiorama.cycleAvatar', () => ctrl.cycleAvatar()),
     vscode.commands.registerCommand('devdiorama.nextQuote', () => {
       ctrl.rotateQuote(ctrl.lastMood, true);
-      ctrl.pushState('✨ Next quote');
+      ctrl.pushState('Next quote');
     }),
     vscode.commands.registerCommand('devdiorama.toggleMotion', () => ctrl.toggleMotion()),
     vscode.commands.registerCommand('devdiorama.toggleFocus', () => ctrl.toggleFocus()),
+    vscode.commands.registerCommand('devdiorama.startGame', () => {
+      for (const host of ctrl.views.keys()) host.webview.postMessage({ type: 'startGame' });
+    }),
+    vscode.commands.registerCommand('devdiorama.cycleAudio', () => {
+      for (const host of ctrl.views.keys()) host.webview.postMessage({ type: 'cycleAudio' });
+    }),
+    vscode.commands.registerCommand('devdiorama.refillCoffee', () => {
+      ctrl.coffees++;
+      ctrl.context.globalState.update('devdiorama.coffees', ctrl.coffees);
+      ctrl.addXp(2);
+      ctrl.logEvent('Brewed coffee', 2);
+      ctrl.pushState('Fresh brew');
+    }),
+    vscode.commands.registerCommand('devdiorama.petCat', () => {
+      ctrl.pets++;
+      ctrl.context.globalState.update('devdiorama.pets', ctrl.pets);
+      ctrl.addXp(1);
+      ctrl.logEvent('Petted Mochi', 1);
+      ctrl.pushState('Purr');
+    }),
     vscode.workspace.onDidChangeTextDocument((e) => {
       if (e.document.uri.scheme === 'file') ctrl.onTextChanged(e);
     }),

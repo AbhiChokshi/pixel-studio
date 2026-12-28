@@ -2,7 +2,7 @@
   "name": "devdiorama",
   "displayName": "DevDiorama — Pixel Studio",
   "description": "Animated 200x125 anime rooftop studio for VS Code, Antigravity, Cursor, Windsurf & Kiro. Multi-repo Git radar, commit fireworks, 7-day heatmap, Focus sprint, offline WebAudio rain/lo-fi synth, 3 avatars, achievements, daily goal, bug-zap mini-game & 80+ non-repeating quotes — 0 deps, 100% offline.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "abofficial",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -64,13 +64,31 @@
     },
     "commands": [
       { "command": "devdiorama.open", "title": "DevDiorama: Open Pixel Studio Sidebar" },
-      { "command": "devdiorama.openTab", "title": "DevDiorama: Open Pixel Studio in Full Tab" },
-      { "command": "devdiorama.cycleTheme", "title": "DevDiorama: Cycle Studio Palette" },
-      { "command": "devdiorama.cycleAvatar", "title": "DevDiorama: Switch Pixel Avatar" },
-      { "command": "devdiorama.nextQuote", "title": "DevDiorama: Next Dev Quote" },
-      { "command": "devdiorama.toggleMotion", "title": "DevDiorama: Pause / Resume Animation" },
-      { "command": "devdiorama.toggleFocus", "title": "DevDiorama: Start / Stop 25m Focus Sprint" }
+      { "command": "devdiorama.openTab", "title": "Open Full Studio Tab", "category": "DevDiorama", "icon": "$(link-external)" },
+      { "command": "devdiorama.toggleFocus", "title": "Start / Stop 25m Focus Sprint", "category": "DevDiorama", "icon": "$(target)" },
+      { "command": "devdiorama.startGame", "title": "Start Bug Zap Mini-Game", "category": "DevDiorama", "icon": "$(bug)" },
+      { "command": "devdiorama.cycleAudio", "title": "Cycle Rain / Lo-Fi Audio", "category": "DevDiorama", "icon": "$(unmute)" },
+      { "command": "devdiorama.cycleAvatar", "title": "Switch Pixel Avatar", "category": "DevDiorama", "icon": "$(account)" },
+      { "command": "devdiorama.cycleTheme", "title": "Cycle Studio Palette", "category": "DevDiorama", "icon": "$(color-mode)" },
+      { "command": "devdiorama.refillCoffee", "title": "Refill Coffee", "category": "DevDiorama", "icon": "$(coffee)" },
+      { "command": "devdiorama.petCat", "title": "Pet Mochi", "category": "DevDiorama", "icon": "$(heart)" },
+      { "command": "devdiorama.nextQuote", "title": "Next Dev Quote", "category": "DevDiorama", "icon": "$(comment)" },
+      { "command": "devdiorama.toggleMotion", "title": "Pause / Resume Animation", "category": "DevDiorama", "icon": "$(play-circle)" }
     ],
+    "menus": {
+      "view/title": [
+        { "command": "devdiorama.toggleFocus", "when": "view == devdiorama.scmView || view == devdiorama.sidebarView", "group": "navigation@1" },
+        { "command": "devdiorama.startGame", "when": "view == devdiorama.scmView || view == devdiorama.sidebarView", "group": "navigation@2" },
+        { "command": "devdiorama.cycleAudio", "when": "view == devdiorama.scmView || view == devdiorama.sidebarView", "group": "navigation@3" },
+        { "command": "devdiorama.cycleAvatar", "when": "view == devdiorama.scmView || view == devdiorama.sidebarView", "group": "navigation@4" },
+        { "command": "devdiorama.cycleTheme", "when": "view == devdiorama.scmView || view == devdiorama.sidebarView", "group": "navigation@5" },
+        { "command": "devdiorama.openTab", "when": "view == devdiorama.scmView || view == devdiorama.sidebarView", "group": "navigation@6" },
+        { "command": "devdiorama.refillCoffee", "when": "view == devdiorama.scmView || view == devdiorama.sidebarView", "group": "1_actions@1" },
+        { "command": "devdiorama.petCat", "when": "view == devdiorama.scmView || view == devdiorama.sidebarView", "group": "1_actions@2" },
+        { "command": "devdiorama.nextQuote", "when": "view == devdiorama.scmView || view == devdiorama.sidebarView", "group": "1_actions@3" },
+        { "command": "devdiorama.toggleMotion", "when": "view == devdiorama.scmView || view == devdiorama.sidebarView", "group": "1_actions@4" }
+      ]
+    },
     "configuration": {
       "title": "DevDiorama",
       "properties": {

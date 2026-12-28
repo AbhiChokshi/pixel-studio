@@ -639,7 +639,26 @@
     else { coderAction = { kind: 'highFive', start: performance.now(), dur: 0.72 }; vscode.postMessage({ type: 'highFive' }); }
   });
 
+  function startMiniGame() {
+    const now = performance.now();
+    game = { active: true, endAt: now + 20000, score: 0, bugs: [], nextSpawn: now + 150 };
+    if (gameBadgeEl) gameBadgeEl.classList.add('show');
+    showToast('Tap the bugs!');
+  }
+
+  function cycleStudioAudio() {
+    if (!window.StudioAudio) return;
+    const m = window.StudioAudio.cycle();
+    if (btnAudio) {
+      const labels = { off: isFull ? '🔇 Sound' : '🔇', rain: isFull ? '🌧 Rain' : '🌧', lofi: isFull ? '🎵 Lo-Fi' : '🎵' };
+      btnAudio.textContent = labels[m] || '🔇';
+      btnAudio.classList.toggle('active', m !== 'off');
+    }
+    showToast(m === 'off' ? 'Sound off' : m === 'rain' ? 'Rain ambience' : 'Lo-Fi synth');
+  }
+
   if (quoteRowEl) quoteRowEl.addEventListener('click', () => vscode.postMessage({ type: 'nextQuote' }));
+  else if (quoteEl) quoteEl.addEventListener('click', () => vscode.postMessage({ type: 'nextQuote' }));
   if (btnTheme) btnTheme.addEventListener('click', () => vscode.postMessage({ type: 'cycleTheme' }));
   if (btnAvatar) btnAvatar.addEventListener('click', () => vscode.postMessage({ type: 'cycleAvatar' }));
   if (btnMotion) btnMotion.addEventListener('click', () => vscode.postMessage({ type: 'toggleMotion' }));
@@ -648,21 +667,8 @@
   if (btnEyeDone) btnEyeDone.addEventListener('click', () => vscode.postMessage({ type: 'eyeDone' }));
   if (btnCoffee) btnCoffee.addEventListener('click', () => { mugRefillAt = performance.now(); vscode.postMessage({ type: 'brewCoffee' }); });
   if (btnCat) btnCat.addEventListener('click', () => { catAction = { start: performance.now(), dur: 1.1 }; vscode.postMessage({ type: 'petCat' }); });
-  if (btnAudio && window.StudioAudio) {
-    btnAudio.addEventListener('click', () => {
-      const m = window.StudioAudio.cycle();
-      const labels = { off: isFull ? '🔇 Sound' : '🔇', rain: isFull ? '🌧 Rain' : '🌧', lofi: isFull ? '🎵 Lo-Fi' : '🎵' };
-      btnAudio.textContent = labels[m] || '🔇';
-      btnAudio.classList.toggle('active', m !== 'off');
-      showToast(m === 'off' ? 'Sound off' : m === 'rain' ? '🌧 Rain ambience' : '🎵 Lo-Fi synth');
-    });
-  }
-  if (btnGame) btnGame.addEventListener('click', () => {
-    const now = performance.now();
-    game = { active: true, endAt: now + 20000, score: 0, bugs: [], nextSpawn: now + 150 };
-    gameBadgeEl.classList.add('show');
-    showToast('Tap the bugs!');
-  });
+  if (btnAudio && window.StudioAudio) btnAudio.addEventListener('click', cycleStudioAudio);
+  if (btnGame) btnGame.addEventListener('click', startMiniGame);
   if (goalInputEl) {
     goalInputEl.addEventListener('input', () => { goalDirty = true; });
     const commitGoal = () => {
@@ -674,10 +680,15 @@
   }
 
   window.addEventListener('message', (ev) => {
-    if (ev.data && ev.data.type === 'state') {
+    if (!ev.data) return;
+    if (ev.data.type === 'state') {
       state = ev.data.payload;
       renderUI();
       if (state.toast) showToast(state.toast);
+    } else if (ev.data.type === 'startGame') {
+      startMiniGame();
+    } else if (ev.data.type === 'cycleAudio') {
+      cycleStudioAudio();
     }
   });
 

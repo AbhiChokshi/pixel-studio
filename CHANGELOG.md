@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+- Redesigned sidebar to minimal, full-bleed **VS Code Pets–style** layout: removed bulky emoji button grids and stacked cards from the sidebar.
+- Moved all controls to native VS Code `view/title` Codicon header icons (`Focus`, `Bug Zap`, `Audio`, `Avatar`, `Theme`, `Full Tab` + overflow menu).
+- Full Studio Dashboard (Goal, Git Radar, Heatmap, Quests, Trophies, Activity) stays cleanly available in Full Tab mode.
+
 ## 0.3.0
 - Added multi-repo Git radar (root + immediate child repos) with automatic commit fireworks & `+30 XP`.
 - Added offline procedural WebAudio rain & lo-fi synth (`media/audio.js`).
