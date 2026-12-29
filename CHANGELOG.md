@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.2
+- **Updated Repository Metadata:** Updated Marketplace `Project Details`, `Repository`, `Issues`, and `Homepage` URLs to `https://github.com/AbhiChokshi/pixel-studio`.
+- **Marketplace README Rendering Fix:** Unnested the Music & Nature Modes table so it renders as a clean table on the VS Code Marketplace and Open VSX pages.
+
 ## 0.13.1
 - **GitHub Sponsors Integration:** Wired live [GitHub Sponsors](https://github.com/sponsors/AbhiChokshi) across `package.json`, `.github/FUNDING.yml`, top & bottom `README.md` badges, a quiet `♥ Sponsor` button in the Wardrobe footer, and `Pixel Studio: Sponsor on GitHub` in the overflow menu / Command Palette (zero popups).
 
