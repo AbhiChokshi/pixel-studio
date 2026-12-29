@@ -58,10 +58,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
     env:
       VER: ${{ needs.build-vsix.outputs.version }}
       EXT_ID: ${{ needs.build-vsix.outputs.ext_id }}
-      HAS_VSCE_PAT: ${{ secrets.VSCE_PAT != '' }}
       HAS_OVSX_PAT: ${{ secrets.OVSX_PAT != '' }}
     steps:
       - uses: actions/checkout@v4
@@ -92,15 +92,18 @@ jobs:
           generate_release_notes: true
 
       - name: Publish to VS Code Marketplace
-        if: env.HAS_VSCE_PAT == 'true'
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: |
           PUB_VER=$(npx --yes @vscode/vsce show "$EXT_ID" --json 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).versions?.[0]?.version||'')}catch{}})" || true)
           if [ "$PUB_VER" = "$VER" ]; then
             echo "VS Code Marketplace already has ${EXT_ID}@${VER}; skipping."
-          else
+          elif [ -n "${VSCE_PAT:-}" ]; then
             npx --yes @vscode/vsce publish --packagePath dist/*.vsix -p "$VSCE_PAT"
+          elif [ -n "$PUB_VER" ]; then
+            npx --yes @vscode/vsce publish --oidc --packagePath dist/*.vsix
+          else
+            echo "::notice title=Initial Marketplace upload needed::Upload the first .vsix once at https://marketplace.visualstudio.com/manage/publishers/abofficial and create a Trusted Publishing policy for this workflow (no Azure DevOps PAT required)."
           fi
 
       - name: Publish to Open VSX
@@ -116,7 +119,7 @@ jobs:
             npx --yes ovsx publish dist/*.vsix -p "$OVSX_PAT"
           fi
 
-      - name: Note missing publish secrets
-        if: env.HAS_VSCE_PAT != 'true' || env.HAS_OVSX_PAT != 'true'
+      - name: Note missing Open VSX token
+        if: env.HAS_OVSX_PAT != 'true'
         run: |
-          echo "::notice title=Publish secrets missing::Add VSCE_PAT (VS Code Marketplace) and/or OVSX_PAT (Open VSX for Antigravity/Cursor/Windsurf/Kiro) in Settings -> Secrets and variables -> Actions to enable automatic store publishing."
+          echo "::notice title=Open VSX token missing::Add OVSX_PAT in Settings -> Secrets and variables -> Actions to auto-publish to Open VSX (for Antigravity, Cursor, Windsurf & Kiro)."
