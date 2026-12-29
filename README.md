@@ -64,6 +64,12 @@ Extensions → `...` → **Install from VSIX…** → `pixel-studio-0.13.0.vsix`
 
 **Extension ID:** `abofficial.pixel-studio`
 
+## Support
+
+Pixel Studio is free and 100% offline. If you enjoy it, optional support helps fund more handcrafted characters, music modes, and updates:
+
+[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=github)](https://github.com/sponsors/AbhiChokshi)
+
 ## License
 
 MIT © 2026 Abhi Chokshi

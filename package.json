@@ -10,6 +10,9 @@
     "theme": "dark"
   },
   "license": "MIT",
+  "sponsor": {
+    "url": "https://github.com/sponsors/AbhiChokshi"
+  },
   "homepage": "https://github.com/AbhiChokshi/devdiorama#readme",
   "bugs": {
     "url": "https://github.com/AbhiChokshi/devdiorama/issues"
