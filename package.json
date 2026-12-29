@@ -2,7 +2,7 @@
   "name": "pixel-studio",
   "displayName": "Pixel Studio",
   "description": "Living 320x200 pixel rooftop workspace for VS Code, Antigravity, Cursor, Windsurf & Kiro. 36 handcrafted characters with live eye tracking, 11 smooth offline music & nature modes (Lo-Fi, Chillhop, Piano, Ocean, Forest, Fireplace, Rain, Cafe, Ambient, Synthwave & Beats), custom desk nameplate, 1,096 quotes, Focus sprint, Git radar & bug-zap mini-game.",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "publisher": "abofficial",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -108,7 +108,8 @@
       { "command": "pixelStudio.refillCoffee", "title": "Refill Coffee", "category": "Pixel Studio", "icon": "$(coffee)" },
       { "command": "pixelStudio.petCat", "title": "Pet Mochi", "category": "Pixel Studio", "icon": "$(heart)" },
       { "command": "pixelStudio.nextQuote", "title": "Next Dev Quote", "category": "Pixel Studio", "icon": "$(comment)" },
-      { "command": "pixelStudio.toggleMotion", "title": "Pause / Resume Animation", "category": "Pixel Studio", "icon": "$(play-circle)" }
+      { "command": "pixelStudio.toggleMotion", "title": "Pause / Resume Animation", "category": "Pixel Studio", "icon": "$(play-circle)" },
+      { "command": "pixelStudio.sponsor", "title": "Sponsor on GitHub", "category": "Pixel Studio", "icon": "$(heart)" }
     ],
     "menus": {
       "view/title": [
@@ -124,7 +125,8 @@
         { "command": "pixelStudio.refillCoffee", "when": "view == pixelStudio.explorerView || view == pixelStudio.scmView || view == pixelStudio.panelView || view == pixelStudio.sidebarView", "group": "1_actions@3" },
         { "command": "pixelStudio.petCat", "when": "view == pixelStudio.explorerView || view == pixelStudio.scmView || view == pixelStudio.panelView || view == pixelStudio.sidebarView", "group": "1_actions@4" },
         { "command": "pixelStudio.nextQuote", "when": "view == pixelStudio.explorerView || view == pixelStudio.scmView || view == pixelStudio.panelView || view == pixelStudio.sidebarView", "group": "1_actions@5" },
-        { "command": "pixelStudio.toggleMotion", "when": "view == pixelStudio.explorerView || view == pixelStudio.scmView || view == pixelStudio.panelView || view == pixelStudio.sidebarView", "group": "1_actions@6" }
+        { "command": "pixelStudio.toggleMotion", "when": "view == pixelStudio.explorerView || view == pixelStudio.scmView || view == pixelStudio.panelView || view == pixelStudio.sidebarView", "group": "1_actions@6" },
+        { "command": "pixelStudio.sponsor", "when": "view == pixelStudio.explorerView || view == pixelStudio.scmView || view == pixelStudio.panelView || view == pixelStudio.sidebarView", "group": "2_support@1" }
       ]
     },
     "configuration": {

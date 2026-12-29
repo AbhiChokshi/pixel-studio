@@ -6,6 +6,7 @@ const path = require('path');
 const { nextCycleQuote } = require('./src/quotes');
 const { SPRITE_LIST, SPRITE_CATEGORIES } = require('./src/sprites');
 const { spawn } = require('child_process');
+const SPONSOR_URL = 'https://github.com/sponsors/AbhiChokshi';
 const {
   THEMES,
   WEATHERS,
@@ -573,6 +574,11 @@ class PixelStudioController {
           <div class="w-row" id="audioModes"></div>
           <div class="w-vol-row"><span>Vol</span><input type="range" id="audioVol" min="0" max="100" value="22" aria-label="Music volume" /><span id="audioVolPct">22%</span></div>
         </div>
+        <div class="w-divider"></div>
+        <div class="w-row" style="justify-content:space-between;">
+          <span class="w-label" style="margin:0;">Free &amp; offline</span>
+          <button class="w-pill" id="btnSponsor" type="button" title="Support on GitHub Sponsors" style="text-transform:none;">♥ Sponsor</button>
+        </div>
       </div>
 
       <div class="hud-zone">
@@ -1026,6 +1032,8 @@ class PixelStudioController {
       const score = Number(msg.score) || 0;
       this.logEvent(`Mini-game: ${score} zapped`, 0);
       this.pushState(`Scored ${score}`);
+    } else if (msg.type === 'openSponsor') {
+      vscode.env.openExternal(vscode.Uri.parse(SPONSOR_URL));
     } else if (msg.type === 'ready') {
       this.broadcast({ type: 'catalog', sprites: SPRITE_LIST, categories: SPRITE_CATEGORIES });
       this.syncGlobalMouseTracker();
@@ -1285,6 +1293,7 @@ function activate(context) {
       ctrl.logEvent('Petted Mochi', 1);
       ctrl.pushState('Purr');
     }),
+    vscode.commands.registerCommand('pixelStudio.sponsor', () => vscode.env.openExternal(vscode.Uri.parse(SPONSOR_URL))),
     vscode.window.onDidChangeWindowState(() => ctrl.syncGlobalMouseTracker()),
     vscode.window.onDidChangeTextEditorSelection((e) => ctrl.onCursorSelection(e)),
     vscode.window.onDidChangeTextEditorVisibleRanges((e) => {

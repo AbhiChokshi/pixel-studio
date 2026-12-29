@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.1
+- **GitHub Sponsors Integration:** Wired live [GitHub Sponsors](https://github.com/sponsors/AbhiChokshi) across `package.json`, `.github/FUNDING.yml`, top & bottom `README.md` badges, a quiet `♥ Sponsor` button in the Wardrobe footer, and `Pixel Studio: Sponsor on GitHub` in the overflow menu / Command Palette (zero popups).
+
 ## 0.13.0
 - **Full Extension ID Rename to `pixel-studio`:** Renamed package ID to **`abofficial.pixel-studio`**, view containers (`pixelStudio`, `pixelStudioPanel`), all commands (`pixelStudio.*`), configuration keys (`pixelStudio.*`), `globalState` keys, and controller class (`PixelStudioController`). *(Live GNOME Wayland D-Bus endpoint kept intact so existing setups keep tracking with zero re-login; repo URLs unchanged.)*
 

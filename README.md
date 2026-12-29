@@ -4,17 +4,18 @@
 
 **Living `320×200` pixel rooftop workspace for VS Code, Antigravity IDE, Cursor, Windsurf & Kiro — 36 handcrafted characters with live eye tracking, custom desk nameplate, 11 smooth offline music & nature modes (Rain, Lo-Fi, Chillhop, Cafe, Ambient, Fireplace, Piano, Ocean, Forest, Synthwave & Beats), 1,096 unique cycling quotes, multi-repo Git radar, Pomodoro focus sprints, 7-day heatmap, and bug-zap mini-game.**
 
-[![Version](https://img.shields.io/badge/version-0.13.0-00F5D4.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.13.1-00F5D4.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-38BDF8.svg)](LICENSE)
 [![Deps](https://img.shields.io/badge/deps-0-brightgreen.svg)](package.json)
 [![Offline](https://img.shields.io/badge/offline-100%25-A78BFA.svg)](#music-modes)
 [![IDEs](https://img.shields.io/badge/IDEs-VS%20Code%20%7C%20Antigravity%20%7C%20Cursor%20%7C%20Windsurf%20%7C%20Kiro-F59E0B.svg)](#install)
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=github)](https://github.com/sponsors/AbhiChokshi)
 
 </div>
 
 ---
 
-## What's Inside (`v0.13.0`)
+## What's Inside (`v0.13.1`)
 
 - **36 Handcrafted Pixel-Art Characters + Live Eyeball Tracking:** Crisp `2×` integer-scaled sprites with real moving pupils, Sharingan cores, visor glows, catchlights, and natural blinking across Heroes, Anime, Desi, Movies, and Memes — including **Captain America, Iron Man, Groot, Big Hulk, Thor, Spider-Man, Superman, Batman, Deadpool, Wolverine, Pikachu, Doraemon, Tanjiro, Itachi, Naruto, Sasuke, Kakashi, Gojo Satoru, Luffy, Zoro, Goku, Super Saiyan, Saitama, PM Modi Ji, Mota Bhai, Babu Rao, Darth Vader, Master Yoda, Mario, Sonic, Shrek, Harry Potter, Tux, Rubber Duck, Neko Dev**, and **Default Dev** — plus a **Custom Mix** paper-doll builder.
 - **Non-Blocking Inline Wardrobe:** Search and switch characters live with the canvas pinned right above (or beside in Terminal/wide mode), with clearly separated category filter tabs and results.
@@ -57,10 +58,10 @@
 
 ```bash
 npm test          # runs pure logic & sprite integrity tests
-npm run package   # outputs pixel-studio-0.13.0.vsix (~148 KB, 0 deps)
+npm run package   # outputs pixel-studio-0.13.1.vsix (~148 KB, 0 deps)
 ```
 
-Extensions → `...` → **Install from VSIX…** → `pixel-studio-0.13.0.vsix` (VS Code, Antigravity IDE, Cursor, Windsurf, Kiro, and VSCodium).
+Extensions → `...` → **Install from VSIX…** → `pixel-studio-0.13.1.vsix` (VS Code, Antigravity IDE, Cursor, Windsurf, Kiro, and VSCodium).
 
 **Extension ID:** `abofficial.pixel-studio`
 

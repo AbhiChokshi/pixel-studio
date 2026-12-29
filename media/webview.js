@@ -32,6 +32,7 @@
   const goalInputEl = $('goalInput');
   const eyeNudgeEl = $('eyeNudge');
   const btnEyeDone = $('btnEyeDone');
+  const btnSponsor = $('btnSponsor');
   const reposEl = $('repos');
   const repoCountEl = $('repoCount');
   const heatmapEl = $('heatmap');
@@ -1586,6 +1587,7 @@
   if (quoteEl) quoteEl.addEventListener('click', () => vscode.postMessage({ type: 'nextQuote' }));
   if (miniQuoteEl) miniQuoteEl.addEventListener('click', () => vscode.postMessage({ type: 'nextQuote' }));
   if (btnEyeDone) btnEyeDone.addEventListener('click', () => vscode.postMessage({ type: 'eyeDone' }));
+  if (btnSponsor) btnSponsor.addEventListener('click', () => vscode.postMessage({ type: 'openSponsor' }));
   if (goalInputEl) {
     goalInputEl.addEventListener('input', () => { goalDirty = true; });
     const commitGoal = () => {
