@@ -13,13 +13,13 @@
   "sponsor": {
     "url": "https://github.com/sponsors/AbhiChokshi"
   },
-  "homepage": "https://github.com/AbhiChokshi/devdiorama#readme",
+  "homepage": "https://github.com/AbhiChokshi/pixel-studio#readme",
   "bugs": {
-    "url": "https://github.com/AbhiChokshi/devdiorama/issues"
+    "url": "https://github.com/AbhiChokshi/pixel-studio/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/AbhiChokshi/devdiorama.git"
+    "url": "https://github.com/AbhiChokshi/pixel-studio.git"
   },
   "engines": {
     "vscode": "^1.85.0"
