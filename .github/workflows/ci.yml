@@ -1,4 +1,4 @@
-name: CI & Release VSIX
+name: CI & Auto-Publish Extension
 
 on:
   push:
@@ -10,14 +10,29 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-vsix:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      ext_id: ${{ steps.meta.outputs.ext_id }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - id: meta
+        run: |
+          node -e "
+            const p = require('./package.json');
+            const fs = require('fs');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'version=' + p.version + '\n');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'ext_id=' + p.publisher + '.' + p.name + '\n');
+          "
       - name: Syntax checks
         run: |
           node --check extension.js
@@ -39,28 +54,69 @@ jobs:
 
   release:
     needs: build-vsix
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      VER: ${{ needs.build-vsix.outputs.version }}
+      EXT_ID: ${{ needs.build-vsix.outputs.ext_id }}
+      HAS_VSCE_PAT: ${{ secrets.VSCE_PAT != '' }}
+      HAS_OVSX_PAT: ${{ secrets.OVSX_PAT != '' }}
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: actions/download-artifact@v4
         with:
           name: pixel-studio-vsix
           path: dist
+
+      - name: Check existing GitHub tag
+        id: tag_check
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v${VER}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.tag_check.outputs.exists != 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VER }}
+          target_commitish: ${{ github.sha }}
           files: dist/*.vsix
           generate_release_notes: true
+
       - name: Publish to VS Code Marketplace
-        if: env.VSCE_PAT != ''
+        if: env.HAS_VSCE_PAT == 'true'
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: npx --yes @vscode/vsce publish --packagePath dist/*.vsix -p "$VSCE_PAT"
+        run: |
+          PUB_VER=$(npx --yes @vscode/vsce show "$EXT_ID" --json 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).versions?.[0]?.version||'')}catch{}})" || true)
+          if [ "$PUB_VER" = "$VER" ]; then
+            echo "VS Code Marketplace already has ${EXT_ID}@${VER}; skipping."
+          else
+            npx --yes @vscode/vsce publish --packagePath dist/*.vsix -p "$VSCE_PAT"
+          fi
+
       - name: Publish to Open VSX
-        if: env.OVSX_PAT != ''
+        if: env.HAS_OVSX_PAT == 'true'
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: npx --yes ovsx publish dist/*.vsix -p "$OVSX_PAT"
+        run: |
+          NAME="${EXT_ID#*.}"
+          PUB="${EXT_ID%%.*}"
+          if curl -fsS "https://open-vsx.org/api/${PUB}/${NAME}/${VER}" >/dev/null 2>&1; then
+            echo "Open VSX already has ${EXT_ID}@${VER}; skipping."
+          else
+            npx --yes ovsx publish dist/*.vsix -p "$OVSX_PAT"
+          fi
+
+      - name: Note missing publish secrets
+        if: env.HAS_VSCE_PAT != 'true' || env.HAS_OVSX_PAT != 'true'
+        run: |
+          echo "::notice title=Publish secrets missing::Add VSCE_PAT (VS Code Marketplace) and/or OVSX_PAT (Open VSX for Antigravity/Cursor/Windsurf/Kiro) in Settings -> Secrets and variables -> Actions to enable automatic store publishing."
