@@ -100,10 +100,8 @@ jobs:
             echo "VS Code Marketplace already has ${EXT_ID}@${VER}; skipping."
           elif [ -n "${VSCE_PAT:-}" ]; then
             npx --yes @vscode/vsce publish --packagePath dist/*.vsix -p "$VSCE_PAT"
-          elif [ -n "$PUB_VER" ]; then
-            npx --yes @vscode/vsce publish --oidc --packagePath dist/*.vsix
           else
-            echo "::notice title=Initial Marketplace upload needed::Upload the first .vsix once at https://marketplace.visualstudio.com/manage/publishers/abofficial and create a Trusted Publishing policy for this workflow (no Azure DevOps PAT required)."
+            npx --yes @vscode/vsce publish --oidc --packagePath dist/*.vsix
           fi
 
       - name: Publish to Open VSX
