@@ -9,6 +9,8 @@
 [![Deps](https://img.shields.io/badge/deps-0-brightgreen.svg)](package.json)
 [![Offline](https://img.shields.io/badge/offline-100%25-A78BFA.svg)](#music-modes)
 [![IDEs](https://img.shields.io/badge/IDEs-VS%20Code%20%7C%20Antigravity%20%7C%20Cursor%20%7C%20Windsurf%20%7C%20Kiro-F59E0B.svg)](#install)
+[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/i/abofficial.pixel-studio?label=VS%20Code%20Marketplace&color=38bdf8)](https://marketplace.visualstudio.com/items?itemName=abofficial.pixel-studio)
+[![Open VSX](https://img.shields.io/open-vsx/dt/abofficial/pixel-studio?label=Open%20VSX&color=a78bfa)](https://open-vsx.org/extension/abofficial/pixel-studio)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=github)](https://github.com/sponsors/AbhiChokshi)
 
 </div>
@@ -58,14 +60,19 @@
 
 ## Install
 
+Search **`Pixel Studio`** (or **`abofficial.pixel-studio`**) directly inside your IDE's **Extensions** tab (`Ctrl+Shift+X` / `Cmd+Shift+X`) — or install from the store:
+
+- **VS Code:** [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=abofficial.pixel-studio)
+- **Antigravity IDE, Cursor, Windsurf, Kiro & VSCodium:** [Open VSX Registry](https://open-vsx.org/extension/abofficial/pixel-studio)
+
+Or build and install manually from source:
+
 ```bash
 npm test          # runs pure logic & sprite integrity tests
 npm run package   # outputs pixel-studio-0.13.2.vsix (~148 KB, 0 deps)
 ```
 
-Extensions → `...` → **Install from VSIX…** → `pixel-studio-0.13.2.vsix` (VS Code, Antigravity IDE, Cursor, Windsurf, Kiro, and VSCodium).
-
-**Extension ID:** `abofficial.pixel-studio`
+Extensions → `...` → **Install from VSIX…** → `pixel-studio-0.13.2.vsix`.
 
 ## Support
 
