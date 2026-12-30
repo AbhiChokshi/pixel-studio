@@ -62,7 +62,6 @@ jobs:
     env:
       VER: ${{ needs.build-vsix.outputs.version }}
       EXT_ID: ${{ needs.build-vsix.outputs.ext_id }}
-      HAS_OVSX_PAT: ${{ secrets.OVSX_PAT != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -105,19 +104,11 @@ jobs:
           fi
 
       - name: Publish to Open VSX
-        if: env.HAS_OVSX_PAT == 'true'
-        env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
           NAME="${EXT_ID#*.}"
           PUB="${EXT_ID%%.*}"
           if curl -fsS "https://open-vsx.org/api/${PUB}/${NAME}/${VER}" >/dev/null 2>&1; then
             echo "Open VSX already has ${EXT_ID}@${VER}; skipping."
           else
-            npx --yes ovsx publish dist/*.vsix -p "$OVSX_PAT"
+            npx --yes ovsx publish dist/*.vsix --trusted-publishing
           fi
-
-      - name: Note missing Open VSX token
-        if: env.HAS_OVSX_PAT != 'true'
-        run: |
-          echo "::notice title=Open VSX token missing::Add OVSX_PAT in Settings -> Secrets and variables -> Actions to auto-publish to Open VSX (for Antigravity, Cursor, Windsurf & Kiro)."
