@@ -17,6 +17,11 @@
 
 ---
 
+
+## Benchmarks
+
+![Pixel Studio Sandbox Benchmark Comparison](media/benchmark.svg)
+
 ## What's Inside (`v0.13.2`)
 
 - **36 Handcrafted Pixel-Art Characters + Live Eyeball Tracking:** Crisp `2×` integer-scaled sprites with real moving pupils, Sharingan cores, visor glows, catchlights, and natural blinking across Heroes, Anime, Desi, Movies, and Memes — including **Captain America, Iron Man, Groot, Big Hulk, Thor, Spider-Man, Superman, Batman, Deadpool, Wolverine, Pikachu, Doraemon, Tanjiro, Itachi, Naruto, Sasuke, Kakashi, Gojo Satoru, Luffy, Zoro, Goku, Super Saiyan, Saitama, PM Modi Ji, Mota Bhai, Babu Rao, Darth Vader, Master Yoda, Mario, Sonic, Shrek, Harry Potter, Tux, Rubber Duck, Neko Dev**, and **Default Dev** — plus a **Custom Mix** paper-doll builder.

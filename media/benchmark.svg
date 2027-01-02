@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="498" viewBox="0 0 820 498" role="img" aria-label="Same rooftop vibes. Pixel Studio weighs 99.8% less.">
+  <defs>
+    <linearGradient id="g-pixelstudio" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#e879f9"/>
+    </linearGradient>
+    <radialGradient id="glow-g-pixelstudio" cx="85%" cy="10%" r="55%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#11101b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect x="0.75" y="0.75" width="818.5" height="496.5" rx="16" fill="#11101b" stroke="#2a2640" stroke-width="1.5"/>
+  <rect x="1" y="1" width="818" height="496" rx="16" fill="url(#glow-g-pixelstudio)"/>
+
+  <!-- Eyebrow -->
+  <text x="36" y="42" fill="#8b93a6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" letter-spacing="1.4">BENCHMARK · OFFLINE FOOTPRINT · V0.13.3 VS V0.13.2</text>
+
+  <!-- Headline -->
+  <text x="36" y="80" fill="#f3f5f9" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="25" font-weight="800">Same rooftop vibes. <tspan fill="url(#g-pixelstudio)">Pixel Studio</tspan> weighs 99.8% less.</text>
+  <line x1="36" y1="106" x2="784" y2="106" stroke="#2a2640" stroke-width="1"/>
+  <text x="240" y="130" fill="#6f7788" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" letter-spacing="0.8">BASELINE VS MEASURED RESULT</text>
+
+  <!-- Row: Audio bundle size -->
+  <text x="36" y="168" fill="#e6e9f0" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="600">Audio bundle size</text>
+  <text x="36" y="184" fill="#7f8796" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">11 procedural modes</text>
+  <rect x="240" y="150" width="390" height="15" rx="4" fill="#1e222b" opacity="0.65"/>
+  <rect x="240" y="150" width="390" height="15" rx="4" fill="#525663"/>
+  <text x="640" y="162" fill="#9aa1b0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">10.07 MB</text>
+  <rect x="240" y="171" width="390" height="17" rx="4" fill="#1e222b" opacity="0.65"/>
+  <rect x="240" y="171" width="4" height="17" rx="4" fill="url(#g-pixelstudio)"/>
+  <text x="254" y="184" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">18.4 KB · -99.8%</text>
+  <!-- Row: Static inline style= -->
+  <text x="36" y="230" fill="#e6e9f0" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="600">Static inline style=</text>
+  <text x="36" y="246" fill="#7f8796" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">extension.js layout attrs</text>
+  <rect x="240" y="212" width="390" height="15" rx="4" fill="#1e222b" opacity="0.65"/>
+  <rect x="240" y="212" width="390" height="15" rx="4" fill="#525663"/>
+  <text x="640" y="224" fill="#9aa1b0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">13 attrs</text>
+  <rect x="240" y="233" width="390" height="17" rx="4" fill="#1e222b" opacity="0.65"/>
+  <rect x="240" y="233" width="60" height="17" rx="4" fill="url(#g-pixelstudio)"/>
+  <text x="310" y="246" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">2 dynamic · -85%</text>
+  <!-- Row: Audio network calls -->
+  <text x="36" y="292" fill="#e6e9f0" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="600">Audio network calls</text>
+  <text x="36" y="308" fill="#7f8796" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Zero cloud streams</text>
+  <rect x="240" y="274" width="390" height="15" rx="4" fill="#1e222b" opacity="0.65"/>
+  <rect x="240" y="274" width="390" height="15" rx="4" fill="#525663"/>
+  <text x="640" y="286" fill="#9aa1b0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">11 streams</text>
+  <rect x="240" y="295" width="390" height="17" rx="4" fill="#1e222b" opacity="0.65"/>
+  <rect x="240" y="295" width="4" height="17" rx="4" fill="url(#g-pixelstudio)"/>
+  <text x="254" y="308" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">0 calls · -100%</text>
+
+  <!-- Legend -->
+  <rect x="36" y="352" width="11" height="11" rx="3" fill="#525663"/>
+  <text x="53" y="361" fill="#9aa1b0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">11×60s 128k MP3s / v0.13.2</text>
+  <rect x="260" y="352" width="11" height="11" rx="3" fill="url(#g-pixelstudio)"/>
+  <text x="277" y="361" fill="#e6e9f0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600">Pixel Studio v0.13.3</text>
+
+  <rect x="36" y="390" width="238" height="56" rx="10" fill="#161a23" stroke="#2a2640" stroke-width="1"/>
+  <text x="52" y="416" fill="url(#g-pixelstudio)" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800">0</text>
+  <text x="52" y="434" fill="#8f96a6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">runtime npm deps</text>
+  <rect x="290" y="390" width="238" height="56" rx="10" fill="#161a23" stroke="#2a2640" stroke-width="1"/>
+  <text x="306" y="416" fill="url(#g-pixelstudio)" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800">36</text>
+  <text x="306" y="434" fill="#8f96a6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">handcrafted sprites</text>
+  <rect x="544" y="390" width="238" height="56" rx="10" fill="#161a23" stroke="#2a2640" stroke-width="1"/>
+  <text x="560" y="416" fill="url(#g-pixelstudio)" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800">1096</text>
+  <text x="560" y="434" fill="#8f96a6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">offline dev quotes</text>
+
+  <!-- Methodology footnote -->
+  <text x="36" y="476" fill="#747b8c" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">Audio baseline: 11×60s stereo 128 kbps MP3 (10,560 KB) vs media/audio.js (18.8 KB). 2 dynamic swatch style= remain.</text>
+</svg>
