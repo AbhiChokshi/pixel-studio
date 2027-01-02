@@ -504,6 +504,14 @@ class PixelStudioController {
   .w-vol-row { display: flex; align-items: center; gap: 6px; font-size: 9.5px; opacity: 0.85; }
   .w-vol-row input[type="range"] { flex: 1; accent-color: #00F5D4; height: 14px; }
   .w-divider { height: 1px; background: rgba(148,163,184,0.18); margin: 2px 0; }
+  .w-gap6 { gap: 6px; }
+  .w-flex-gap4 { display: flex; gap: 4px; }
+  .w-mt2 { margin-top: 2px; }
+  .w-m0 { margin: 0; }
+  .w-between { justify-content: space-between; }
+  .w-no-caps { text-transform: none; }
+  .w-quests { display: flex; flex-direction: column; gap: 5px; }
+  .w-op60 { opacity: 0.6; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -519,7 +527,7 @@ class PixelStudioController {
         </div>
         <div class="xpbar"><div class="xpfill" id="xpfill"></div></div>
         <div class="min-status">
-          <div class="min-top"><span id="stats">LV 1 · WPM 0</span><span id="minThemeHint" style="opacity:0.6;"></span></div>
+          <div class="min-top"><span id="stats">LV 1 · WPM 0</span><span id="minThemeHint" class="w-op60"></span></div>
           <span class="mini-q" id="miniQuote" title="Click for next quote"></span>
         </div>
       </div>
@@ -536,7 +544,7 @@ class PixelStudioController {
           <div class="w-results-meta" id="charResultCount"></div>
           <div class="w-results-grid" id="charGrid"></div>
         </div>
-        <div id="customFields" class="w-group" style="gap:6px;">
+        <div id="customFields" class="w-group w-gap6">
           <div class="w-group"><div class="w-label">Hair Style</div><div class="w-row">${hairStyleOpts}</div></div>
           <div class="w-group"><div class="w-label">Hair Color</div><div class="w-row">${hairColorOpts}</div></div>
           <div class="w-group"><div class="w-label">Skin Tone</div><div class="w-row">${skinOpts}</div></div>
@@ -546,17 +554,17 @@ class PixelStudioController {
         <div class="w-divider"></div>
         <div class="w-group">
           <div class="w-label">Desk Nameplate</div>
-          <div style="display:flex;gap:4px;">
+          <div class="w-flex-gap4">
             <input class="goal-input" id="deskTextInput" type="text" maxlength="32" placeholder="Name or text..." />
             <button class="flat-btn" id="btnClearDesk" type="button">Clear</button>
           </div>
-          <div class="w-label" style="margin-top:2px;">Style</div>
+          <div class="w-label w-mt2">Style</div>
           <div class="w-row">${deskStyleOpts}</div>
-          <div class="w-label" style="margin-top:2px;">Size</div>
+          <div class="w-label w-mt2">Size</div>
           <div class="w-row">${deskSizeOpts}</div>
-          <div class="w-label" style="margin-top:2px;">Font</div>
+          <div class="w-label w-mt2">Font</div>
           <div class="w-row">${deskFontOpts}</div>
-          <div class="w-label" style="margin-top:2px;">Color</div>
+          <div class="w-label w-mt2">Color</div>
           <div class="w-row">${deskColorOpts}<input type="color" id="deskColorPicker" class="w-color-input" title="Custom color" aria-label="Custom desk color" /></div>
         </div>
         <div class="w-divider"></div>
@@ -575,9 +583,9 @@ class PixelStudioController {
           <div class="w-vol-row"><span>Vol</span><input type="range" id="audioVol" min="0" max="100" value="22" aria-label="Music volume" /><span id="audioVolPct">22%</span></div>
         </div>
         <div class="w-divider"></div>
-        <div class="w-row" style="justify-content:space-between;">
-          <span class="w-label" style="margin:0;">Free &amp; offline</span>
-          <button class="w-pill" id="btnSponsor" type="button" title="Support on GitHub Sponsors" style="text-transform:none;">♥ Sponsor</button>
+        <div class="w-row w-between">
+          <span class="w-label w-m0">Free &amp; offline</span>
+          <button class="w-pill w-no-caps" id="btnSponsor" type="button" title="Support on GitHub Sponsors">♥ Sponsor</button>
         </div>
       </div>
 
@@ -606,7 +614,7 @@ class PixelStudioController {
 
         <div class="hud-block">
           <div class="sec-head"><span>Session Quests</span><span id="questCount">0/6</span></div>
-          <div id="quests" style="display:flex;flex-direction:column;gap:5px;"></div>
+          <div id="quests" class="w-quests"></div>
         </div>
 
         <div class="hud-block">

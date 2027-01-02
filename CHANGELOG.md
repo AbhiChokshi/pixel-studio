@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.3
+- **CSS / Style Hygiene:** Moved all 13 static inline `style="..."` layout attributes in `extension.js` into CSS utility classes (`.w-gap6`, `.w-flex-gap4`, `.w-mt2`, `.w-m0`, `.w-between`, `.w-no-caps`, `.w-quests`, `.w-op60`).
+
 ## 0.13.2
 - **Updated Repository Metadata:** Updated Marketplace `Project Details`, `Repository`, `Issues`, and `Homepage` URLs to `https://github.com/AbhiChokshi/pixel-studio`.
 - **Marketplace README Rendering Fix:** Unnested the Music & Nature Modes table so it renders as a clean table on the VS Code Marketplace and Open VSX pages.
