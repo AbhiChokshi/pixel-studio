@@ -20,7 +20,7 @@
 
 ## Benchmarks
 
-![Pixel Studio Sandbox Benchmark Comparison](media/benchmark.svg)
+![Pixel Studio Sandbox Benchmark Comparison](media/benchmark.png)
 
 ## What's Inside (`v0.13.2`)
 
